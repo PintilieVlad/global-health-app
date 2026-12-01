@@ -1,14 +1,32 @@
-// View (client): draws the filters. It only renders what it is given; it never fetches
-// data and decides nothing. Every text from the API is set with textContent, never with
-// innerHTML, so a name in the data cannot inject markup or scripts (cross-site scripting).
+// View (client): draws the filters, the table and the Chart.js chart. It only renders
+// what it is given; it never fetches data and decides nothing. Every text from the API
+// is set with textContent, never with innerHTML, so a name in the data cannot inject
+// markup or scripts (cross-site scripting).
+
+const MISSING = "—";
+// The chart colors are CSS variables in the template: --series-1 ... --series-8.
+const SERIES_COLOR_COUNT = 8;
+// The page is in English, so the numbers are too: 24.80, as in the JSON.
+const numberFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export class PeriodAveragesView {
   constructor(root) {
     this.indicatorSelect = root.querySelector("#indicator");
     this.regionSelect = root.querySelector("#region");
+    this.periodSelect = root.querySelector("#period-years");
     this.countrySummary = root.querySelector("#country-summary");
     this.countryList = root.querySelector("#country-list");
     this.status = root.querySelector("#status");
+    this.table = root.querySelector("#averages-table");
+    this.canvas = root.querySelector("#averages-chart");
+    this.chart = null;
+  }
+
+  get seriesColorCount() {
+    return SERIES_COLOR_COUNT;
   }
 
   renderIndicators(indicators, selectedCode) {
@@ -24,6 +42,14 @@ export class PeriodAveragesView {
       this.regionSelect,
       [["", "All regions"], ...regions.map((region) => [region, region])],
       selectedRegion,
+    );
+  }
+
+  renderPeriodChoices(choices, selectedYears) {
+    replaceOptions(
+      this.periodSelect,
+      choices.map((years) => [String(years), years === 1 ? "1 year" : `${years} years`]),
+      String(selectedYears),
     );
   }
 
@@ -52,6 +78,107 @@ export class PeriodAveragesView {
     this.status.textContent = message;
     this.status.classList.toggle("error", isError);
   }
+
+  clearResults() {
+    this.table.replaceChildren();
+    this.chart?.destroy();
+    this.chart = null;
+  }
+
+  renderTable({ caption, columns, rows }) {
+    const tableCaption = document.createElement("caption");
+    tableCaption.textContent = caption;
+
+    const headerRow = document.createElement("tr");
+    const periodHeaders = columns.map((column) => {
+      const cell = headerCell(column, "col");
+      cell.className = "number";
+      return cell;
+    });
+    headerRow.append(headerCell("Country", "col"), ...periodHeaders);
+    const head = document.createElement("thead");
+    head.append(headerRow);
+
+    const body = document.createElement("tbody");
+    for (const row of rows) {
+      const tableRow = document.createElement("tr");
+      tableRow.append(headerCell(row.label, "row"));
+      for (const value of row.cells) {
+        const cell = document.createElement("td");
+        cell.className = "number";
+        cell.textContent = value === null ? MISSING : numberFormat.format(value);
+        tableRow.append(cell);
+      }
+      body.append(tableRow);
+    }
+    this.table.replaceChildren(tableCaption, head, body);
+  }
+
+  renderChart({ title, labels, yTitle, lines }) {
+    // The colors are read from the CSS variables, which have their own dark-mode values.
+    const style = getComputedStyle(this.canvas);
+    const token = (name) => style.getPropertyValue(name).trim();
+    const datasets = lines.map((line) => {
+      const color = token(`--series-${line.colorSlot + 1}`);
+      return {
+        label: line.label,
+        data: line.values,
+        borderColor: color,
+        backgroundColor: color,
+        borderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBorderColor: token("--chart-surface"),
+        pointBorderWidth: 2,
+        // A period without a value is a gap in the line, not an invented value.
+        spanGaps: false,
+      };
+    });
+
+    this.chart?.destroy();
+    this.chart = new window.Chart(this.canvas, {
+      type: "line",
+      data: { labels, datasets },
+      options: chartOptions(title, yTitle, token),
+    });
+  }
+}
+
+function chartOptions(title, yTitle, token) {
+  const ink = token("--chart-text");
+  const grid = token("--chart-grid");
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    // Hovering anywhere over a period shows every country's value there.
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      title: { display: true, text: title, color: ink, font: { size: 14 } },
+      legend: { position: "bottom", labels: { color: ink, usePointStyle: true } },
+      tooltip: {
+        callbacks: {
+          label: (item) =>
+            `${item.dataset.label}: ${
+              item.parsed.y === null ? MISSING : numberFormat.format(item.parsed.y)
+            }`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        title: { display: true, text: "Period", color: ink },
+        ticks: { color: ink },
+        grid: { display: false },
+      },
+      y: {
+        title: { display: Boolean(yTitle), text: yTitle, color: ink },
+        ticks: { color: ink },
+        grid: { color: grid },
+        border: { display: false },
+      },
+    },
+  };
 }
 
 function countrySummary(count) {
@@ -71,4 +198,11 @@ function replaceOptions(select, valueLabelPairs, selectedValue) {
       return option;
     }),
   );
+}
+
+function headerCell(text, scope) {
+  const cell = document.createElement("th");
+  cell.scope = scope;
+  cell.textContent = text;
+  return cell;
 }

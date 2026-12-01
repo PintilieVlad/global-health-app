@@ -52,3 +52,25 @@ export function fetchCountries(region, signal) {
 export function fetchIndicators() {
   return getJson("/indicators");
 }
+
+/**
+ * The averages of one indicator per period, for some countries.
+ * @param {{indicatorCode: string, countryIso3s: string[], firstYear: number,
+ *          lastYear: number, periodYears: number}} query
+ * @param {AbortSignal} signal lets the caller cancel a request it no longer needs.
+ */
+export function fetchPeriodAverages(query, signal) {
+  const params = new URLSearchParams({
+    first_year: String(query.firstYear),
+    last_year: String(query.lastYear),
+    period_years: String(query.periodYears),
+  });
+  // append() repeats the parameter: ?country=ROU&country=FRA
+  for (const iso3 of query.countryIso3s) {
+    params.append("country", iso3);
+  }
+  // The code comes from the data (for example NY.GDP.PCAP.CD), so it is encoded before
+  // it goes into the path.
+  const code = encodeURIComponent(query.indicatorCode);
+  return getJson(`/indicators/${code}/period-averages`, params, signal);
+}

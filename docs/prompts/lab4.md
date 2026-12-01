@@ -49,4 +49,14 @@ contains the prompts that produced it, so this file grows with the commits.
     also cancels an older request for the country list. Tests:
     `tests/test_period_average_page_controller.py`, and one navigation test for the
     observations page.
+  - **"Lab 4: client-side rendered table and chart (frontend)".** `fetchPeriodAverages()`
+    in `api-client.js`; `ColorSlots`, `toTable()`, `toChart()` and
+    `countriesWithoutData()` in the model; the table and the Chart.js chart in the view;
+    `refresh()` with `AbortController` in the page controller; and, in the template, the
+    period length (1, 2, 5 or 10 years), the chart colors (with dark-mode values), the
+    canvas, the table and Chart.js. My indicator names are long, so the chart shows the
+    name as its title and the unit on the y axis, and the table repeats both in its
+    caption. The assistant also checked the page in a headless Chrome: the defaults, a
+    region change, the limit of 8 countries, a slow answer overtaken by a newer one, a
+    server error, and a country without data.
 - Your changes: none, the code is used as generated.

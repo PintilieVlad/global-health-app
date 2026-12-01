@@ -31,7 +31,13 @@ def test_page_shell_loads_the_client_side_code(client: TestClient) -> None:
     # Empty: the browser fills them in.
     assert '<select id="indicator"></select>' in html
     assert '<select id="region"></select>' in html
+    assert '<select id="period-years"></select>' in html
     assert '<ul id="country-list" aria-labelledby="countries-label"></ul>' in html
+    assert '<table id="averages-table" class="striped"></table>' in html
+    assert '<canvas id="averages-chart" role="img"' in html
+    # Chart.js comes from a CDN, before the page module that uses it.
+    chart_js = html.index("cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js")
+    assert chart_js < html.index("period-averages-page.js")
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
