@@ -69,6 +69,13 @@ class PeriodAverageService:
     def __init__(self, repository: PeriodAverageRepository) -> None:
         self._repository = repository
 
+    def get_indicator(self, code: str) -> IndicatorInfo:
+        """The indicator with this code. Raises UnknownIndicatorError if there is none."""
+        indicator = self._repository.find_indicator(code)
+        if indicator is None:
+            raise UnknownIndicatorError(f"unknown indicator {code!r}")
+        return indicator
+
     def get_report(self, query: PeriodAverageQuery) -> PeriodAverageReport:
         """Averages per period for the countries of ``query`` that have data, sorted by
         country name.
@@ -77,9 +84,7 @@ class PeriodAverageService:
         UnknownIndicatorError for an unknown indicator code.
         """
         _validate(query)
-        indicator = self._repository.find_indicator(query.indicator_code)
-        if indicator is None:
-            raise UnknownIndicatorError(f"unknown indicator {query.indicator_code!r}")
+        indicator = self.get_indicator(query.indicator_code)
 
         periods = _periods(query)
         averages = self._repository.average_by_period(

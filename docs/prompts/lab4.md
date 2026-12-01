@@ -73,4 +73,11 @@ contains the prompts that produced it, so this file grows with the commits.
     (`ObservationService.list_sexes()`, the labels of the Lab 3 filter), and the page has
     a *Sex* drop-down filled from it. Tests in the files of the service, the repository,
     both REST controllers and the page shell.
+  - **"Lab 4: endpoint for one indicator".** `GET /api/indicators/{indicator_code}`
+    returns the indicator's code, name and unit, or 404 for an unknown code. It reuses
+    what the averages endpoint already had: `PeriodAverageRepository.find_indicator()`,
+    `UnknownIndicatorError` with its mapping to 404, and the `IndicatorDetailResponse` DTO.
+    New: `PeriodAverageService.get_indicator()`, which `get_report()` now also uses,
+    and the route in `period_average_api.py`. Tests for the service, the REST controller
+    (with a fake service and on the database) and the OpenAPI paths.
 - Your changes: none, the code is used as generated.

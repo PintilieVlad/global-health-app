@@ -127,6 +127,20 @@ def test_period_label(period: Period, label: str) -> None:
     assert period.label == label
 
 
+def test_get_indicator() -> None:
+    repository = FakeRepository([])
+
+    assert PeriodAverageService(repository).get_indicator(CRD_DEATH_RATE.code) == (
+        CRD_DEATH_RATE
+    )
+    assert repository.indicator_lookups == [CRD_DEATH_RATE.code]
+
+
+def test_get_unknown_indicator() -> None:
+    with pytest.raises(UnknownIndicatorError, match="unknown indicator 'NOPE'"):
+        PeriodAverageService(FakeRepository([])).get_indicator("NOPE")
+
+
 def test_unknown_indicator() -> None:
     repository = FakeRepository([])
 

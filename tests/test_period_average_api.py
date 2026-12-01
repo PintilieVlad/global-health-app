@@ -1,4 +1,5 @@
-"""Presentation layer (REST): GET /api/indicators/{code}/period-averages.
+"""Presentation layer (REST): GET /api/indicators/{code} and
+GET /api/indicators/{code}/period-averages.
 
 Most tests replace the service with a fake through ``app.dependency_overrides``, so
 they check the JSON shape, the query parameters and the status codes without a
@@ -23,7 +24,8 @@ from app.services.period_average_service import (
 )
 
 CRD_DEATH_RATE = "OWID_CRD_DEATH_RATE"
-URL = f"/api/indicators/{CRD_DEATH_RATE}/period-averages"
+INDICATOR_URL = f"/api/indicators/{CRD_DEATH_RATE}"
+URL = f"{INDICATOR_URL}/period-averages"
 
 REPORT = PeriodAverageReport(
     indicator=IndicatorInfo(
@@ -38,11 +40,18 @@ REPORT = PeriodAverageReport(
 
 
 class FakeService:
-    """Returns a fixed report, or raises ``error``; records the queries."""
+    """Returns a fixed indicator and report, or raises ``error``; records the calls."""
 
     def __init__(self, error: Exception | None = None) -> None:
         self._error = error
+        self.indicator_codes: list[str] = []
         self.queries: list[PeriodAverageQuery] = []
+
+    def get_indicator(self, code: str) -> IndicatorInfo:
+        self.indicator_codes.append(code)
+        if self._error is not None:
+            raise self._error
+        return REPORT.indicator
 
     def get_report(self, query: PeriodAverageQuery) -> PeriodAverageReport:
         self.queries.append(query)
@@ -54,6 +63,30 @@ class FakeService:
 def _use(service: FakeService) -> FakeService:
     app.dependency_overrides[get_period_average_service] = lambda: service
     return service
+
+
+def test_one_indicator_as_json(client: TestClient) -> None:
+    service = _use(FakeService())
+
+    response = client.get(INDICATOR_URL)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "code": CRD_DEATH_RATE,
+        "name": "Chronic respiratory diseases death rate, age-standardized "
+        "(WHO Mortality Database)",
+        "unit": "deaths per 100,000 people",
+    }
+    assert service.indicator_codes == [CRD_DEATH_RATE]
+
+
+def test_unknown_indicator_is_not_found(client: TestClient) -> None:
+    _use(FakeService(UnknownIndicatorError("unknown indicator 'NOPE'")))
+
+    response = client.get("/api/indicators/NOPE")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "unknown indicator 'NOPE'"}
 
 
 def test_report_as_json(client: TestClient) -> None:
@@ -208,3 +241,19 @@ def test_full_stack_for_one_sex(client_with_db: TestClient) -> None:
     assert [(s["country_iso3"], s["averages"]) for s in response.json()["series"]] == [
         ("ROU", [None, 89.5, None]),
     ]
+
+
+@pytest.mark.usefixtures("seeded")
+def test_full_stack_for_one_indicator(client_with_db: TestClient) -> None:
+    # The dots of a World Bank code are allowed in the path.
+    response = client_with_db.get("/api/indicators/EN.ATM.PM25.MC.M3")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "code": "EN.ATM.PM25.MC.M3",
+        "name": "PM2.5 air pollution, mean annual exposure",
+        "unit": "µg/m³",
+    }
+    missing = client_with_db.get("/api/indicators/NOPE")
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "unknown indicator 'NOPE'"}

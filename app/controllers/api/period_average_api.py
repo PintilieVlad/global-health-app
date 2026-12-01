@@ -1,16 +1,18 @@
-"""REST controller: the averages of one indicator per period of years.
+"""REST controller for one indicator and the averages of its values per period.
 
-``GET /api/indicators/{indicator_code}/period-averages?country=ROU&country=FRA`` reads a
-sub-resource of one indicator; the query string only narrows it. The service's domain
-errors become HTTP status codes here, in the presentation layer: an unknown indicator is
-404 Not Found, and a query that cannot be answered is 422 Unprocessable Content.
+``GET /api/indicators/{indicator_code}`` reads one indicator: the code in the path
+identifies the resource. ``GET /api/indicators/{indicator_code}/period-averages`` reads a
+sub-resource of it, and its query string (``?country=ROU&country=FRA``) only narrows the
+answer. The service's domain errors become HTTP status codes here, in the presentation
+layer: an unknown indicator is 404 Not Found, and a query that cannot be answered is 422
+Unprocessable Content.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.controllers.api.schemas import PeriodAveragesResponse
+from app.controllers.api.schemas import IndicatorDetailResponse, PeriodAveragesResponse
 from app.dependencies import get_period_average_service
 from app.domain import PeriodAverageQuery
 from app.models import Sex
@@ -23,7 +25,13 @@ from app.services.period_average_service import (
     UnknownIndicatorError,
 )
 
-router = APIRouter(prefix="/api", tags=["period averages"])
+# No router-wide tag: the OpenAPI page lists the single indicator with the other
+# reference data, and the averages under their own heading.
+router = APIRouter(prefix="/api")
+
+Service = Annotated[PeriodAverageService, Depends(get_period_average_service)]
+
+UNKNOWN_INDICATOR = {status.HTTP_404_NOT_FOUND: {"description": "Unknown indicator code"}}
 
 
 def period_average_query(
@@ -52,9 +60,24 @@ def period_average_query(
 
 
 @router.get(
+    "/indicators/{indicator_code}",
+    tags=["reference data"],
+    responses=UNKNOWN_INDICATOR,
+)
+def get_indicator(indicator_code: str, service: Service) -> IndicatorDetailResponse:
+    """One indicator: its code, name and unit of measure."""
+    try:
+        indicator = service.get_indicator(indicator_code)
+    except UnknownIndicatorError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
+    return IndicatorDetailResponse.from_domain(indicator)
+
+
+@router.get(
     "/indicators/{indicator_code}/period-averages",
+    tags=["period averages"],
     responses={
-        status.HTTP_404_NOT_FOUND: {"description": "Unknown indicator code"},
+        **UNKNOWN_INDICATOR,
         status.HTTP_422_UNPROCESSABLE_CONTENT: {
             "description": "Invalid query, e.g. first_year after last_year"
         },
@@ -62,7 +85,7 @@ def period_average_query(
 )
 def get_period_averages(
     query: Annotated[PeriodAverageQuery, Depends(period_average_query)],
-    service: Annotated[PeriodAverageService, Depends(get_period_average_service)],
+    service: Service,
 ) -> PeriodAveragesResponse:
     """The indicator's average per country for each period of ``period_years`` years
     (values of one sex, both sexes by default, for the whole country; rounded to 2
