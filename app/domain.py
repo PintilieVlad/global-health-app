@@ -71,13 +71,14 @@ class IndicatorInfo:
 class PeriodAverageQuery:
     """Which values to average: one indicator, some countries, and the years from
     ``first_year`` to ``last_year`` split into periods of ``period_years`` years (the
-    last period may be shorter)."""
+    last period may be shorter). Only the values of ``sex`` are averaged."""
 
     indicator_code: str
     country_iso3s: tuple[str, ...]
     first_year: int
     last_year: int
     period_years: int
+    sex: Sex = Sex.BOTH
 
 
 @dataclass(frozen=True)

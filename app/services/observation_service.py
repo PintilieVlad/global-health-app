@@ -2,7 +2,7 @@
 (countries, indicators, regions, sexes) used to filter them.
 
 The lookup lists serve both the server-side page (``get_filter_options``) and the REST
-API (``list_countries``, ``list_indicators``, ``list_regions``).
+API (``list_countries``, ``list_indicators``, ``list_regions``, ``list_sexes``).
 """
 
 import math
@@ -71,7 +71,7 @@ class ObservationService:
             countries=self.list_countries(),
             indicators=self.list_indicators(),
             regions=self.list_regions(),
-            sexes=tuple(Option(value=sex.value, label=SEX_LABELS[sex]) for sex in Sex),
+            sexes=self.list_sexes(),
         )
 
     def list_countries(self, region: str | None = None) -> tuple[Option, ...]:
@@ -83,3 +83,8 @@ class ObservationService:
 
     def list_regions(self) -> tuple[str, ...]:
         return self._repository.list_regions()
+
+    def list_sexes(self) -> tuple[Option, ...]:
+        """The three codes of the Sex enum with their labels (fixed, not read from the
+        database)."""
+        return tuple(Option(value=sex.value, label=SEX_LABELS[sex]) for sex in Sex)

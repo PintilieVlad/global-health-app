@@ -134,3 +134,13 @@ def test_lookup_lists_for_the_api_come_from_the_repository() -> None:
         Option("EN.ATM.PM25.MC.M3", "PM2.5 air pollution, mean annual exposure"),
     )
     assert service.list_regions() == ("Europe & Central Asia",)
+
+
+def test_sexes_are_the_three_codes_with_labels() -> None:
+    service, _ = _service(total_items=0)
+
+    assert service.list_sexes() == (
+        Option("BTSX", "Both sexes"),
+        Option("MLE", "Male"),
+        Option("FMLE", "Female"),
+    )

@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.domain import IndicatorInfo, PeriodAverage, PeriodAverageQuery
-from app.models import Country, Indicator, Observation, ResidenceArea, Sex
+from app.models import Country, Indicator, Observation, ResidenceArea
 
 
 class PeriodAverageRepository:
@@ -25,7 +25,7 @@ class PeriodAverageRepository:
         return IndicatorInfo(**row) if row is not None else None
 
     def average_by_period(
-        self, query: PeriodAverageQuery, *, sex: Sex, residence_area: ResidenceArea
+        self, query: PeriodAverageQuery, *, residence_area: ResidenceArea
     ) -> list[PeriodAverage]:
         """One average per country and period that has at least one value, ordered by
         country name, then period. Missing values are skipped, not counted as zero."""
@@ -52,7 +52,7 @@ class PeriodAverageRepository:
                 Indicator.code == query.indicator_code,
                 Observation.country_iso3.in_(query.country_iso3s),
                 Observation.year.between(query.first_year, query.last_year),
-                Observation.sex == sex,
+                Observation.sex == query.sex,
                 Observation.residence_area == residence_area,
                 Observation.value.is_not(None),
             )

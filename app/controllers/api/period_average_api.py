@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.controllers.api.schemas import PeriodAveragesResponse
 from app.dependencies import get_period_average_service
 from app.domain import PeriodAverageQuery
+from app.models import Sex
 from app.services.period_average_service import (
     DEFAULT_FIRST_YEAR,
     DEFAULT_LAST_YEAR,
@@ -33,9 +34,12 @@ def period_average_query(
     first_year: int = DEFAULT_FIRST_YEAR,
     last_year: int = DEFAULT_LAST_YEAR,
     period_years: Annotated[int, Query(ge=1)] = DEFAULT_PERIOD_YEARS,
+    sex: Annotated[
+        Sex, Query(description="BTSX (both sexes), MLE (male) or FMLE (female)")
+    ] = Sex.BOTH,
 ) -> PeriodAverageQuery:
     """The query string as a domain query. FastAPI already answers 422 for malformed
-    values (text where a year is expected, period_years below 1)."""
+    values (text where a year is expected, period_years below 1, an unknown sex code)."""
     return PeriodAverageQuery(
         indicator_code=indicator_code,
         # A country repeated in the URL is still one series; the order is kept.
@@ -43,6 +47,7 @@ def period_average_query(
         first_year=first_year,
         last_year=last_year,
         period_years=period_years,
+        sex=sex,
     )
 
 
@@ -60,8 +65,9 @@ def get_period_averages(
     service: Annotated[PeriodAverageService, Depends(get_period_average_service)],
 ) -> PeriodAveragesResponse:
     """The indicator's average per country for each period of ``period_years`` years
-    (both sexes, whole country; rounded to 2 decimals; ``null`` where a country has no
-    value in a period). Countries without any value are left out."""
+    (values of one sex, both sexes by default, for the whole country; rounded to 2
+    decimals; ``null`` where a country has no value in a period). Countries without any
+    value are left out."""
     try:
         report = service.get_report(query)
     except UnknownIndicatorError as error:

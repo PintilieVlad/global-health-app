@@ -67,6 +67,17 @@ def test_indicators_sorted_by_name(api: TestClient) -> None:
     ]
 
 
+def test_sexes(api: TestClient) -> None:
+    response = api.get("/api/sexes")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"code": "BTSX", "name": "Both sexes"},
+        {"code": "MLE", "name": "Male"},
+        {"code": "FMLE", "name": "Female"},
+    ]
+
+
 def test_openapi_describes_only_the_json_api(client: TestClient) -> None:
     response = client.get("/api/openapi.json")
 
@@ -76,6 +87,7 @@ def test_openapi_describes_only_the_json_api(client: TestClient) -> None:
         "/api/indicators",
         "/api/indicators/{indicator_code}/period-averages",
         "/api/regions",
+        "/api/sexes",
     ]
 
 

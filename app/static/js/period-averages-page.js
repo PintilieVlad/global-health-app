@@ -8,11 +8,13 @@ import {
   fetchIndicators,
   fetchPeriodAverages,
   fetchRegions,
+  fetchSexes,
 } from "./api-client.js";
 import {
   ColorSlots,
   DEFAULT_PERIOD_YEARS,
   DEFAULT_REGION,
+  DEFAULT_SEX,
   FIRST_YEAR,
   LAST_YEAR,
   PERIOD_CHOICES,
@@ -39,11 +41,16 @@ class PeriodAveragesPage {
   }
 
   async start() {
-    // The two lists do not depend on each other, so they are requested in parallel.
-    const [indicators, regions] = await Promise.all([fetchIndicators(), fetchRegions()]);
+    // The lists do not depend on each other, so they are requested in parallel.
+    const [indicators, regions, sexes] = await Promise.all([
+      fetchIndicators(),
+      fetchRegions(),
+      fetchSexes(),
+    ]);
     const region = regions.includes(DEFAULT_REGION) ? DEFAULT_REGION : "";
     this.view.renderIndicators(indicators, defaultIndicator(indicators));
     this.view.renderRegions(regions, region);
+    this.view.renderSexes(sexes, DEFAULT_SEX);
     this.view.renderPeriodChoices(PERIOD_CHOICES, DEFAULT_PERIOD_YEARS);
 
     this.countries = await fetchCountries(region);
@@ -57,6 +64,7 @@ class PeriodAveragesPage {
     const { view } = this;
     view.indicatorSelect.addEventListener("change", () => this.refresh());
     view.periodSelect.addEventListener("change", () => this.refresh());
+    view.sexSelect.addEventListener("change", () => this.refresh());
     view.regionSelect.addEventListener("change", () => this.changeRegion());
     view.countryList.addEventListener("change", (event) => this.changeCountry(event.target));
     // The chart's colors come from CSS, which has other values in dark mode.
@@ -133,6 +141,7 @@ class PeriodAveragesPage {
       firstYear: FIRST_YEAR,
       lastYear: LAST_YEAR,
       periodYears: Number(this.view.periodSelect.value),
+      sex: this.view.sexSelect.value,
     };
   }
 

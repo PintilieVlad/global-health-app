@@ -53,10 +53,14 @@ export function fetchIndicators() {
   return getJson("/indicators");
 }
 
+export function fetchSexes() {
+  return getJson("/sexes");
+}
+
 /**
  * The averages of one indicator per period, for some countries.
  * @param {{indicatorCode: string, countryIso3s: string[], firstYear: number,
- *          lastYear: number, periodYears: number}} query
+ *          lastYear: number, periodYears: number, sex: string}} query
  * @param {AbortSignal} signal lets the caller cancel a request it no longer needs.
  */
 export function fetchPeriodAverages(query, signal) {
@@ -64,6 +68,7 @@ export function fetchPeriodAverages(query, signal) {
     first_year: String(query.firstYear),
     last_year: String(query.lastYear),
     period_years: String(query.periodYears),
+    sex: query.sex,
   });
   // append() repeats the parameter: ?country=ROU&country=FRA
   for (const iso3 of query.countryIso3s) {

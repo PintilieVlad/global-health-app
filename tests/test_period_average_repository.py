@@ -11,7 +11,7 @@ from app.models import Indicator, Observation, ResidenceArea, Sex
 from app.repositories.period_average_repository import PeriodAverageRepository
 
 AIR_POLLUTION_DEATHS = "SDGAIRBODA"  # seeded in tests/conftest.py
-BOTH = {"sex": Sex.BOTH, "residence_area": ResidenceArea.TOTAL}
+WHOLE_COUNTRY = {"residence_area": ResidenceArea.TOTAL}
 
 
 @pytest.fixture
@@ -41,10 +41,12 @@ def repository(seeded: Session) -> PeriodAverageRepository:
     return PeriodAverageRepository(seeded)
 
 
-def _query(countries: tuple[str, ...], **years: int) -> PeriodAverageQuery:
+def _query(
+    countries: tuple[str, ...], sex: Sex = Sex.BOTH, **years: int
+) -> PeriodAverageQuery:
     years = {"first_year": 2000, "last_year": 2024, "period_years": 5} | years
     return PeriodAverageQuery(
-        indicator_code=AIR_POLLUTION_DEATHS, country_iso3s=countries, **years
+        indicator_code=AIR_POLLUTION_DEATHS, country_iso3s=countries, sex=sex, **years
     )
 
 
@@ -58,7 +60,7 @@ def test_find_indicator(repository: PeriodAverageRepository) -> None:
 
 
 def test_averages_per_country_and_period(repository: PeriodAverageRepository) -> None:
-    averages = repository.average_by_period(_query(("ROU", "FRA")), **BOTH)
+    averages = repository.average_by_period(_query(("ROU", "FRA")), **WHOLE_COUNTRY)
 
     # Ordered by country name, then period. The 2013 row has no value; the male,
     # female and urban rows are not part of the both-sexes, whole-country average.
@@ -80,7 +82,7 @@ def test_averages_per_country_and_period(repository: PeriodAverageRepository) ->
 
 def test_periods_start_at_first_year(repository: PeriodAverageRepository) -> None:
     averages = repository.average_by_period(
-        _query(("ROU",), first_year=2011, period_years=4), **BOTH
+        _query(("ROU",), first_year=2011, period_years=4), **WHOLE_COUNTRY
     )
 
     # 2012 is in 2011-2014, 2016 in 2015-2018, 2019 in 2019-2022.
@@ -95,7 +97,7 @@ def test_years_outside_the_range_are_ignored(
     repository: PeriodAverageRepository,
 ) -> None:
     averages = repository.average_by_period(
-        _query(("ROU",), first_year=2013, last_year=2018), **BOTH
+        _query(("ROU",), first_year=2013, last_year=2018), **WHOLE_COUNTRY
     )
 
     assert averages == [PeriodAverage("ROU", "Romania", 2013, Decimal("70.3"), 1)]
@@ -104,13 +106,13 @@ def test_years_outside_the_range_are_ignored(
 def test_only_the_requested_countries_sex_and_area(
     repository: PeriodAverageRepository,
 ) -> None:
-    assert repository.average_by_period(_query(()), **BOTH) == []
+    assert repository.average_by_period(_query(()), **WHOLE_COUNTRY) == []
 
     female = repository.average_by_period(
-        _query(("ROU", "KEN")), sex=Sex.FEMALE, residence_area=ResidenceArea.TOTAL
+        _query(("ROU", "KEN"), sex=Sex.FEMALE), **WHOLE_COUNTRY
     )
     urban = repository.average_by_period(
-        _query(("ROU",)), sex=Sex.BOTH, residence_area=ResidenceArea.URBAN
+        _query(("ROU",)), residence_area=ResidenceArea.URBAN
     )
 
     assert [(a.country_iso3, a.average) for a in female] == [("ROU", Decimal("52.1"))]

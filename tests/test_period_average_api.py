@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.dependencies import get_period_average_service
 from app.domain import IndicatorInfo, PeriodAverageQuery
 from app.main import app
+from app.models import Sex
 from app.services.period_average_service import (
     CountrySeries,
     InvalidQueryError,
@@ -107,12 +108,28 @@ def test_query_string_becomes_the_service_query(client: TestClient) -> None:
     ]
 
 
-def test_defaults_cover_2000_to_2024_in_5_year_periods(client: TestClient) -> None:
+def test_defaults_cover_2000_to_2024_in_5_year_periods_for_both_sexes(
+    client: TestClient,
+) -> None:
     service = _use(FakeService())
 
     client.get(URL)
 
-    assert service.queries == [PeriodAverageQuery(CRD_DEATH_RATE, (), 2000, 2024, 5)]
+    assert service.queries == [
+        PeriodAverageQuery(CRD_DEATH_RATE, (), 2000, 2024, 5, sex=Sex.BOTH)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("code", "sex"), [("BTSX", Sex.BOTH), ("MLE", Sex.MALE), ("FMLE", Sex.FEMALE)]
+)
+def test_sex_code_becomes_the_query_sex(client: TestClient, code: str, sex: Sex) -> None:
+    service = _use(FakeService())
+
+    response = client.get(URL, params={"sex": code})
+
+    assert response.status_code == 200
+    assert service.queries[0].sex is sex
 
 
 @pytest.mark.parametrize(
@@ -134,7 +151,13 @@ def test_service_errors_become_http_errors(
 
 
 @pytest.mark.parametrize(
-    "params", [{"period_years": "0"}, {"first_year": "abc"}, {"last_year": "2024.5"}]
+    "params",
+    [
+        {"period_years": "0"},
+        {"first_year": "abc"},
+        {"last_year": "2024.5"},
+        {"sex": "XYZ"},
+    ],
 )
 def test_malformed_parameters_are_rejected_before_the_service(
     client: TestClient, params: dict[str, str]
@@ -171,3 +194,17 @@ def test_full_stack_against_the_database(client_with_db: TestClient) -> None:
     missing = client_with_db.get("/api/indicators/NOPE/period-averages")
     assert missing.status_code == 404
     assert missing.json() == {"detail": "unknown indicator 'NOPE'"}
+
+
+@pytest.mark.usefixtures("seeded")
+def test_full_stack_for_one_sex(client_with_db: TestClient) -> None:
+    response = client_with_db.get(
+        "/api/indicators/SDGAIRBODA/period-averages",
+        params={"country": ["ROU", "FRA", "KEN"], "first_year": 2010, "sex": "MLE"},
+    )
+
+    assert response.status_code == 200
+    # Only Romania has a male value (2019); France and Kenya are left out.
+    assert [(s["country_iso3"], s["averages"]) for s in response.json()["series"]] == [
+        ("ROU", [None, 89.5, None]),
+    ]

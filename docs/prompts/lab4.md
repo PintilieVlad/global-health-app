@@ -59,4 +59,18 @@ contains the prompts that produced it, so this file grows with the commits.
     caption. The assistant also checked the page in a headless Chrome: the defaults, a
     region change, the limit of 8 countries, a slow answer overtaken by a newer one, a
     server error, and a country without data.
+
+  The handout lists the deliverables of Tasks 4.1, 4.2 and 4.4, but the text of the tasks
+  (a "Tasks" section, like 3.12 in Lab 3) is missing from it, and it is not in the
+  reference repository either. The assistant pointed this out and asked me for the text.
+  Until I could send it, it followed the handout's example commits
+  "Lab 4: sex choice in the API and the page" (Task 4.3) and
+  "Lab 4: endpoint for one indicator" (Task 4.4):
+  - **"Lab 4: sex choice in the API and the page".** `PeriodAverageQuery` has a `sex`
+    (both sexes by default), which the repository uses instead of the fixed
+    `Sex.BOTH`. The averages endpoint reads `sex=BTSX|MLE|FMLE` (FastAPI answers 422
+    for another code), `GET /api/sexes` lists the three codes with their labels
+    (`ObservationService.list_sexes()`, the labels of the Lab 3 filter), and the page has
+    a *Sex* drop-down filled from it. Tests in the files of the service, the repository,
+    both REST controllers and the page shell.
 - Your changes: none, the code is used as generated.

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.domain import IndicatorInfo, PeriodAverage, PeriodAverageQuery
-from app.models import ResidenceArea, Sex
+from app.models import ResidenceArea
 from app.repositories.period_average_repository import PeriodAverageRepository
 
 # The years the ETL keeps (etl/clean.py drops the other years).
@@ -22,9 +22,9 @@ DEFAULT_PERIOD_YEARS = 5
 MAX_COUNTRIES = 20
 MAX_PERIODS = 100
 AVERAGE_PRECISION = Decimal("0.01")
-# Only the both-sexes, whole-country values are averaged, so a male and a female value
-# (or an urban and a rural one) never count as two observations of the same year.
-AVERAGED_SEX = Sex.BOTH
+# Only the values of one sex (query.sex, both sexes by default) and of the whole country
+# are averaged, so a male and a female value (or an urban and a rural one) never count
+# as two observations of the same year.
 AVERAGED_AREA = ResidenceArea.TOTAL
 
 
@@ -83,7 +83,7 @@ class PeriodAverageService:
 
         periods = _periods(query)
         averages = self._repository.average_by_period(
-            query, sex=AVERAGED_SEX, residence_area=AVERAGED_AREA
+            query, residence_area=AVERAGED_AREA
         )
         return PeriodAverageReport(
             indicator=indicator, periods=periods, series=_series(periods, averages)

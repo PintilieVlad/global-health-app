@@ -17,6 +17,7 @@ export class PeriodAveragesView {
     this.indicatorSelect = root.querySelector("#indicator");
     this.regionSelect = root.querySelector("#region");
     this.periodSelect = root.querySelector("#period-years");
+    this.sexSelect = root.querySelector("#sex");
     this.countrySummary = root.querySelector("#country-summary");
     this.countryList = root.querySelector("#country-list");
     this.status = root.querySelector("#status");
@@ -42,6 +43,14 @@ export class PeriodAveragesView {
       this.regionSelect,
       [["", "All regions"], ...regions.map((region) => [region, region])],
       selectedRegion,
+    );
+  }
+
+  renderSexes(sexes, selectedCode) {
+    replaceOptions(
+      this.sexSelect,
+      sexes.map((sex) => [sex.code, sex.name]),
+      selectedCode,
     );
   }
 

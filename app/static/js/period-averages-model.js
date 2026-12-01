@@ -10,6 +10,7 @@ export const FIRST_YEAR = 2000;
 export const LAST_YEAR = 2024;
 export const PERIOD_CHOICES = [1, 2, 5, 10];
 export const DEFAULT_PERIOD_YEARS = 5;
+export const DEFAULT_SEX = "BTSX";
 // One distinct color per line: the palette has 8, and more lines than that could no
 // longer be told apart on the chart.
 export const MAX_SELECTED_COUNTRIES = 8;

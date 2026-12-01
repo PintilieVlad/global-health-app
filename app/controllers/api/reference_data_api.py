@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.controllers.api.schemas import CountryResponse, IndicatorResponse
+from app.controllers.api.schemas import CountryResponse, IndicatorResponse, SexResponse
 from app.dependencies import get_observation_service
 from app.services.observation_service import ObservationService
 
@@ -40,3 +40,9 @@ def list_countries(
 def list_indicators(service: Service) -> list[IndicatorResponse]:
     """The indicators, sorted by name."""
     return [IndicatorResponse.from_option(i) for i in service.list_indicators()]
+
+
+@router.get("/sexes")
+def list_sexes(service: Service) -> list[SexResponse]:
+    """The sex codes an average can be asked for, with their labels."""
+    return [SexResponse.from_option(s) for s in service.list_sexes()]

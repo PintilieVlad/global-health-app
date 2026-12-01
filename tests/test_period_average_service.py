@@ -30,16 +30,16 @@ class FakeRepository:
     def __init__(self, averages: list[PeriodAverage]) -> None:
         self._averages = averages
         self.indicator_lookups: list[str] = []
-        self.average_calls: list[tuple[PeriodAverageQuery, Sex, ResidenceArea]] = []
+        self.average_calls: list[tuple[PeriodAverageQuery, ResidenceArea]] = []
 
     def find_indicator(self, code: str) -> IndicatorInfo | None:
         self.indicator_lookups.append(code)
         return CRD_DEATH_RATE if code == CRD_DEATH_RATE.code else None
 
     def average_by_period(
-        self, query: PeriodAverageQuery, *, sex: Sex, residence_area: ResidenceArea
+        self, query: PeriodAverageQuery, *, residence_area: ResidenceArea
     ) -> list[PeriodAverage]:
-        self.average_calls.append((query, sex, residence_area))
+        self.average_calls.append((query, residence_area))
         return self._averages
 
 
@@ -83,13 +83,19 @@ def test_report_has_one_series_per_country_aligned_with_the_periods() -> None:
     )
 
 
-def test_only_both_sexes_and_whole_country_values_are_averaged() -> None:
+@pytest.mark.parametrize("sex", [Sex.BOTH, Sex.MALE, Sex.FEMALE])
+def test_the_chosen_sex_and_whole_country_values_are_averaged(sex: Sex) -> None:
     repository = FakeRepository([])
-    query = _query()
+    query = _query(sex=sex)
 
     PeriodAverageService(repository).get_report(query)
 
-    assert repository.average_calls == [(query, Sex.BOTH, ResidenceArea.TOTAL)]
+    assert repository.average_calls == [(query, ResidenceArea.TOTAL)]
+    assert repository.average_calls[0][0].sex is sex
+
+
+def test_both_sexes_by_default() -> None:
+    assert _query().sex is Sex.BOTH
 
 
 @pytest.mark.parametrize(

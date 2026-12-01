@@ -41,6 +41,15 @@ class IndicatorResponse(BaseModel):
         return cls(code=option.value, name=option.label)
 
 
+class SexResponse(BaseModel):
+    code: str
+    name: str
+
+    @classmethod
+    def from_option(cls, option: Option) -> "SexResponse":
+        return cls(code=option.value, name=option.label)
+
+
 class IndicatorDetailResponse(BaseModel):
     code: str
     name: str

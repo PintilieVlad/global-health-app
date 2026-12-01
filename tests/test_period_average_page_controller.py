@@ -31,6 +31,7 @@ def test_page_shell_loads_the_client_side_code(client: TestClient) -> None:
     # Empty: the browser fills them in.
     assert '<select id="indicator"></select>' in html
     assert '<select id="region"></select>' in html
+    assert '<select id="sex"></select>' in html
     assert '<select id="period-years"></select>' in html
     assert '<ul id="country-list" aria-labelledby="countries-label"></ul>' in html
     assert '<table id="averages-table" class="striped"></table>' in html
