@@ -30,6 +30,7 @@ class FakeRepository:
     def __init__(self, total_items: int) -> None:
         self.items = [_item(2000 + index) for index in range(total_items)]
         self.find_calls: list[tuple[ObservationCriteria, int, int]] = []
+        self.list_countries_calls: list[str | None] = []
 
     def find(
         self, criteria: ObservationCriteria, *, limit: int, offset: int
@@ -40,7 +41,8 @@ class FakeRepository:
     def count(self, criteria: ObservationCriteria) -> int:
         return len(self.items)
 
-    def list_countries(self) -> tuple[Option, ...]:
+    def list_countries(self, region: str | None = None) -> tuple[Option, ...]:
+        self.list_countries_calls.append(region)
         return (Option("ROU", "Romania"),)
 
     def list_indicators(self) -> tuple[Option, ...]:
@@ -120,3 +122,15 @@ def test_filter_options_come_from_the_repository() -> None:
             Option("FMLE", "Female"),
         ),
     )
+
+
+def test_lookup_lists_for_the_api_come_from_the_repository() -> None:
+    service, repository = _service(total_items=0)
+
+    assert service.list_countries("Europe & Central Asia") == (Option("ROU", "Romania"),)
+    assert service.list_countries() == (Option("ROU", "Romania"),)
+    assert repository.list_countries_calls == ["Europe & Central Asia", None]
+    assert service.list_indicators() == (
+        Option("EN.ATM.PM25.MC.M3", "PM2.5 air pollution, mean annual exposure"),
+    )
+    assert service.list_regions() == ("Europe & Central Asia",)

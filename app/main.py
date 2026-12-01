@@ -1,7 +1,9 @@
 """Application entry point: ``uvicorn app.main:app``.
 
-Layers (server-side rendering only; dependencies point one way):
-- presentation: ``app.controllers`` (FastAPI routes) and ``app/templates`` (Jinja2 views)
+Layers (dependencies point one way):
+- presentation: ``app.controllers``
+  - server-side rendering: FastAPI routes and ``app/templates`` (Jinja2 views)
+  - REST API: ``app.controllers.api`` (JSON under ``/api``, DTOs in ``schemas.py``)
 - service: ``app.services`` (paging rules, ETL orchestration)
 - data access: ``app.repositories`` (SQLAlchemy queries)
 """
@@ -9,18 +11,25 @@ Layers (server-side rendering only; dependencies point one way):
 from fastapi import FastAPI
 
 from app.controllers import etl_controller, observation_controller
+from app.controllers.api import API_DOCS_URL, reference_data_api
 
 
 def create_app() -> FastAPI:
-    # No JSON API in this lab, so no OpenAPI schema or /docs pages either.
+    # The OpenAPI description and its interactive page cover only the JSON API; the
+    # HTML routers are left out of it with include_in_schema=False.
     app = FastAPI(
         title="Global Health Data Platform",
-        openapi_url=None,
-        docs_url=None,
+        description=(
+            "Read-only REST API for air pollution and respiratory disease indicators "
+            "from the World Bank, WHO and Our World in Data."
+        ),
+        openapi_url="/api/openapi.json",
+        docs_url=API_DOCS_URL,
         redoc_url=None,
     )
     app.include_router(observation_controller.router)
     app.include_router(etl_controller.router)
+    app.include_router(reference_data_api.router)
     return app
 
 

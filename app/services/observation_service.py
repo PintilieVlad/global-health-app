@@ -1,4 +1,9 @@
-"""Service layer for browsing observations: paging rules and filter choices."""
+"""Service layer for browsing observations: paging rules and the lookup lists
+(countries, indicators, regions, sexes) used to filter them.
+
+The lookup lists serve both the server-side page (``get_filter_options``) and the REST
+API (``list_countries``, ``list_indicators``, ``list_regions``).
+"""
 
 import math
 from dataclasses import dataclass
@@ -63,8 +68,18 @@ class ObservationService:
 
     def get_filter_options(self) -> FilterOptions:
         return FilterOptions(
-            countries=self._repository.list_countries(),
-            indicators=self._repository.list_indicators(),
-            regions=self._repository.list_regions(),
+            countries=self.list_countries(),
+            indicators=self.list_indicators(),
+            regions=self.list_regions(),
             sexes=tuple(Option(value=sex.value, label=SEX_LABELS[sex]) for sex in Sex),
         )
+
+    def list_countries(self, region: str | None = None) -> tuple[Option, ...]:
+        """All countries sorted by name, or only those in ``region``."""
+        return self._repository.list_countries(region)
+
+    def list_indicators(self) -> tuple[Option, ...]:
+        return self._repository.list_indicators()
+
+    def list_regions(self) -> tuple[str, ...]:
+        return self._repository.list_regions()
