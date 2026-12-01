@@ -1,0 +1,173 @@
+"""Presentation layer (REST): GET /api/indicators/{code}/period-averages.
+
+Most tests replace the service with a fake through ``app.dependency_overrides``, so
+they check the JSON shape, the query parameters and the status codes without a
+database. The last test runs the full stack on the seeded test database.
+"""
+
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.dependencies import get_period_average_service
+from app.domain import IndicatorInfo, PeriodAverageQuery
+from app.main import app
+from app.services.period_average_service import (
+    CountrySeries,
+    InvalidQueryError,
+    Period,
+    PeriodAverageReport,
+    UnknownIndicatorError,
+)
+
+CRD_DEATH_RATE = "OWID_CRD_DEATH_RATE"
+URL = f"/api/indicators/{CRD_DEATH_RATE}/period-averages"
+
+REPORT = PeriodAverageReport(
+    indicator=IndicatorInfo(
+        CRD_DEATH_RATE,
+        "Chronic respiratory diseases death rate, age-standardized "
+        "(WHO Mortality Database)",
+        "deaths per 100,000 people",
+    ),
+    periods=(Period(2000, 2004), Period(2005, 2005)),
+    series=(CountrySeries("ROU", "Romania", (Decimal("24.80"), None)),),
+)
+
+
+class FakeService:
+    """Returns a fixed report, or raises ``error``; records the queries."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self._error = error
+        self.queries: list[PeriodAverageQuery] = []
+
+    def get_report(self, query: PeriodAverageQuery) -> PeriodAverageReport:
+        self.queries.append(query)
+        if self._error is not None:
+            raise self._error
+        return REPORT
+
+
+def _use(service: FakeService) -> FakeService:
+    app.dependency_overrides[get_period_average_service] = lambda: service
+    return service
+
+
+def test_report_as_json(client: TestClient) -> None:
+    _use(FakeService())
+
+    response = client.get(URL)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "indicator": {
+            "code": CRD_DEATH_RATE,
+            "name": "Chronic respiratory diseases death rate, age-standardized "
+            "(WHO Mortality Database)",
+            "unit": "deaths per 100,000 people",
+        },
+        "periods": [
+            {"start": 2000, "end": 2004, "label": "2000–2004"},
+            {"start": 2005, "end": 2005, "label": "2005"},
+        ],
+        "series": [
+            {"country_iso3": "ROU", "country_name": "Romania", "averages": [24.8, None]}
+        ],
+    }
+
+
+def test_averages_are_json_numbers_not_strings(client: TestClient) -> None:
+    _use(FakeService())
+
+    averages = client.get(URL).json()["series"][0]["averages"]
+
+    # A Decimal would arrive as the string "24.80"; the chart needs a number.
+    assert isinstance(averages[0], float)
+
+
+def test_query_string_becomes_the_service_query(client: TestClient) -> None:
+    service = _use(FakeService())
+
+    client.get(
+        URL,
+        params={
+            "country": ["ROU", "FRA", "ROU"],
+            "first_year": 2005,
+            "last_year": 2019,
+            "period_years": 3,
+        },
+    )
+
+    # The repeated country is kept once, in its first place.
+    assert service.queries == [
+        PeriodAverageQuery(CRD_DEATH_RATE, ("ROU", "FRA"), 2005, 2019, 3)
+    ]
+
+
+def test_defaults_cover_2000_to_2024_in_5_year_periods(client: TestClient) -> None:
+    service = _use(FakeService())
+
+    client.get(URL)
+
+    assert service.queries == [PeriodAverageQuery(CRD_DEATH_RATE, (), 2000, 2024, 5)]
+
+
+@pytest.mark.parametrize(
+    ("error", "status_code"),
+    [
+        (UnknownIndicatorError("unknown indicator 'OWID_CRD_DEATH_RATE'"), 404),
+        (InvalidQueryError("first_year 2010 is after last_year 2009"), 422),
+    ],
+)
+def test_service_errors_become_http_errors(
+    client: TestClient, error: Exception, status_code: int
+) -> None:
+    _use(FakeService(error))
+
+    response = client.get(URL)
+
+    assert response.status_code == status_code
+    assert response.json() == {"detail": str(error)}
+
+
+@pytest.mark.parametrize(
+    "params", [{"period_years": "0"}, {"first_year": "abc"}, {"last_year": "2024.5"}]
+)
+def test_malformed_parameters_are_rejected_before_the_service(
+    client: TestClient, params: dict[str, str]
+) -> None:
+    service = _use(FakeService())
+
+    response = client.get(URL, params=params)
+
+    assert response.status_code == 422
+    assert service.queries == []
+
+
+@pytest.mark.usefixtures("seeded")
+def test_full_stack_against_the_database(client_with_db: TestClient) -> None:
+    response = client_with_db.get(
+        "/api/indicators/SDGAIRBODA/period-averages",
+        params={"country": ["ROU", "FRA", "KEN"], "first_year": 2010},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [period["label"] for period in body["periods"]] == [
+        "2010–2014",
+        "2015–2019",
+        "2020–2024",
+    ]
+    # Romania: (70.3 + 67.8) / 2; its male and female values are not averaged.
+    assert [(s["country_iso3"], s["averages"]) for s in body["series"]] == [
+        ("FRA", [None, 18.3, None]),
+        ("KEN", [None, 69.1, None]),
+        ("ROU", [None, 69.05, None]),
+    ]
+
+    missing = client_with_db.get("/api/indicators/NOPE/period-averages")
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "unknown indicator 'NOPE'"}

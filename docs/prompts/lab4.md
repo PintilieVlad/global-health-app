@@ -27,4 +27,14 @@ contains the prompts that produced it, so this file grows with the commits.
     can filter by region. `app/main.py` publishes the OpenAPI description under `/api`,
     and the HTML routers are left out of it. Tests: `tests/test_reference_data_api.py`, and
     one new test each for the repository and the service.
+  - **"Lab 4: REST API for per-period indicator averages (backend)".** The domain types
+    `IndicatorInfo`, `PeriodAverageQuery` and `PeriodAverage` in `app/domain.py`;
+    `app/repositories/period_average_repository.py` (averages computed in SQL);
+    `app/services/period_average_service.py` (validation, periods, rounding, one series
+    per country); `app/controllers/api/period_average_api.py` (404 and 422), the new DTOs
+    in `schemas.py`, and `get_period_average_service()` in `app/dependencies.py`. Tests:
+    `tests/test_period_average_service.py`, `tests/test_period_average_repository.py` and
+    `tests/test_period_average_api.py`. Two adaptations to my project: the averages use
+    only the whole-country values (my `residence_area` column) as well as the both-sexes
+    ones, and a query with more than 100 periods is also answered with 422.
 - Your changes: none, the code is used as generated.

@@ -56,3 +56,37 @@ class FilterOptions:
     indicators: tuple[Option, ...]
     regions: tuple[str, ...]
     sexes: tuple[Option, ...]
+
+
+@dataclass(frozen=True)
+class IndicatorInfo:
+    """An indicator's code, name and unit of measure."""
+
+    code: str
+    name: str
+    unit: str | None
+
+
+@dataclass(frozen=True)
+class PeriodAverageQuery:
+    """Which values to average: one indicator, some countries, and the years from
+    ``first_year`` to ``last_year`` split into periods of ``period_years`` years (the
+    last period may be shorter)."""
+
+    indicator_code: str
+    country_iso3s: tuple[str, ...]
+    first_year: int
+    last_year: int
+    period_years: int
+
+
+@dataclass(frozen=True)
+class PeriodAverage:
+    """The average of one country's values over the period that starts in
+    ``period_start``, as computed by the database."""
+
+    country_iso3: str
+    country_name: str
+    period_start: int
+    average: Decimal
+    observation_count: int

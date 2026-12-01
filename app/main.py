@@ -4,14 +4,14 @@ Layers (dependencies point one way):
 - presentation: ``app.controllers``
   - server-side rendering: FastAPI routes and ``app/templates`` (Jinja2 views)
   - REST API: ``app.controllers.api`` (JSON under ``/api``, DTOs in ``schemas.py``)
-- service: ``app.services`` (paging rules, ETL orchestration)
+- service: ``app.services`` (paging rules, per-period averages, ETL orchestration)
 - data access: ``app.repositories`` (SQLAlchemy queries)
 """
 
 from fastapi import FastAPI
 
 from app.controllers import etl_controller, observation_controller
-from app.controllers.api import API_DOCS_URL, reference_data_api
+from app.controllers.api import API_DOCS_URL, period_average_api, reference_data_api
 
 
 def create_app() -> FastAPI:
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(observation_controller.router)
     app.include_router(etl_controller.router)
     app.include_router(reference_data_api.router)
+    app.include_router(period_average_api.router)
     return app
 
 
