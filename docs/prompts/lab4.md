@@ -37,4 +37,16 @@ contains the prompts that produced it, so this file grows with the commits.
     `tests/test_period_average_api.py`. Two adaptations to my project: the averages use
     only the whole-country values (my `residence_area` column) as well as the both-sexes
     ones, and a query with more than 100 periods is also answered with 422.
+  - **"Lab 4: client-side rendered filters (frontend)".** The page shell: route
+    `/period-averages` in `app/controllers/period_average_page_controller.py` and the
+    template `app/templates/period_averages.html`. The navigation bar in
+    `app/templates/base.html`, shared by both pages, and the static files mounted in
+    `app/main.py`. The JavaScript modules in `app/static/js/`: `api-client.js` (the only
+    module that calls `fetch()`), `period-averages-model.js` (defaults and selection
+    rules), `period-averages-view.js` (draws the filters) and `period-averages-page.js`
+    (the controller). The default is my topic's health outcome, the chronic respiratory
+    disease death rate, for Romania, France, Germany, Italy and Poland. A region change
+    also cancels an older request for the country list. Tests:
+    `tests/test_period_average_page_controller.py`, and one navigation test for the
+    observations page.
 - Your changes: none, the code is used as generated.

@@ -4,14 +4,25 @@ Layers (dependencies point one way):
 - presentation: ``app.controllers``
   - server-side rendering: FastAPI routes and ``app/templates`` (Jinja2 views)
   - REST API: ``app.controllers.api`` (JSON under ``/api``, DTOs in ``schemas.py``)
+  - client-side rendering: a page shell (``period_average_page_controller``) and the
+    JavaScript modules in ``app/static/js``, which call the REST API
 - service: ``app.services`` (paging rules, per-period averages, ETL orchestration)
 - data access: ``app.repositories`` (SQLAlchemy queries)
 """
 
-from fastapi import FastAPI
+from pathlib import Path
 
-from app.controllers import etl_controller, observation_controller
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app.controllers import (
+    etl_controller,
+    observation_controller,
+    period_average_page_controller,
+)
 from app.controllers.api import API_DOCS_URL, period_average_api, reference_data_api
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def create_app() -> FastAPI:
@@ -27,7 +38,10 @@ def create_app() -> FastAPI:
         docs_url=API_DOCS_URL,
         redoc_url=None,
     )
+    # The JavaScript modules of the client-side page, sent as they are.
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(observation_controller.router)
+    app.include_router(period_average_page_controller.router)
     app.include_router(etl_controller.router)
     app.include_router(reference_data_api.router)
     app.include_router(period_average_api.router)

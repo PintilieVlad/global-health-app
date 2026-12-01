@@ -139,3 +139,10 @@ def test_unknown_sex_code_is_ignored(client: TestClient) -> None:
 
 def test_page_must_be_positive(client: TestClient) -> None:
     assert client.get("/", params={"page": 0}).status_code == 422
+
+
+def test_navigation_marks_the_current_page(client: TestClient) -> None:
+    html = client.get("/").text
+
+    assert '<a href="/" aria-current="page">Observations</a>' in html
+    assert '<a href="/period-averages">Averages per period</a>' in html
