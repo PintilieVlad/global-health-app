@@ -2,15 +2,18 @@
 
 A web application that imports public global health data (WHO Global Health Observatory,
 World Bank, Our World in Data) into its own PostgreSQL database through an ETL pipeline,
-and shows it in server-side rendered web pages (FastAPI + Jinja2). A JSON API is planned
-for a later lab.
+and shows it in a server-side rendered web page (FastAPI + Jinja2, Lab 3) and through a
+REST API with a client-side rendered page (JavaScript + Chart.js, Lab 4).
 
-**Status:** Lab 3 – the stored data is shown in a web page with filters and pagination
-that the server builds for every request, and the pipeline can be started from the
-browser. The code is organized in layers (presentation → service → data access), each
-tested in the way that suits it ([results](docs/lab3_results.md)). Lab 2 downloaded,
-cleaned and stored the data ([results](docs/lab2_results.md)); Lab 1 set up the
-environment, the architecture and the five tables.
+**Status:** Lab 4 – a documented, read-only REST API returns JSON, and a second page is
+rendered in the browser: its JavaScript asks the API for an indicator's averages per
+period of years and draws a table and a line chart for the chosen countries
+([results](docs/lab4_results.md)). Lab 3 showed the stored data in a page with filters
+and pagination that the server builds for every request, organized in layers
+(presentation → service → data access), each tested in the way that suits it
+([results](docs/lab3_results.md)). Lab 2 downloaded, cleaned and stored the data
+([results](docs/lab2_results.md)); Lab 1 set up the environment, the architecture and the
+five tables.
 
 ## Topic
 
@@ -57,26 +60,43 @@ PostgreSQL database (own schema)  ◄── the single source of truth
         │  SQL queries
         ▼
 Web application  app/ (FastAPI)  ◄──► analysis and ML modules (later labs)
-        │  HTML built on the server for every request
-        ▼
-Browser: pages rendered from app/templates/ (Jinja2)
+        │                                         │
+        │ HTML built on the server                │ JSON from the REST API under /api
+        │ for every request (Lab 3)               │ (Lab 4), documented at /api/docs
+        ▼                                         ▼
+Browser: /  observations page            Browser: /period-averages  page shell +
+         (app/templates/, Jinja2)                 app/static/js/ (table, Chart.js chart)
 ```
 
-Only the import pipeline writes to the database. The web pages only read from it; their
-two buttons start the same pipeline (Extract, Transform & load).
+Only the import pipeline writes to the database. The web pages and the API only read from
+it; the two buttons of the observations page start the same pipeline (Extract,
+Transform & load).
 
-### Layers of the web application (Lab 3)
+### Layers of the web application (Labs 3 and 4)
 
 Dependencies point one way only: presentation → service → data access. Each layer knows
 only the layer below it, and a lower layer never imports from an upper one;
-[`tests/test_architecture.py`](tests/test_architecture.py) checks this automatically.
+[`tests/test_architecture.py`](tests/test_architecture.py) checks this automatically. The
+server-side page and the REST API are two presentations of the same services and
+repositories.
 
 | Layer | Code | Responsibility | Never contains |
 | --- | --- | --- | --- |
-| Presentation | `app/controllers/`, `app/templates/` | parse the query string or form, call one service method, render a template | SQL, business decisions |
-| Service | `app/services/` | paging rules, filter choices, running the ETL steps | HTTP, templates |
-| Data access | `app/repositories/` | all the observation queries; returns the plain types of `app/domain.py` | business rules, HTTP, commits |
+| Presentation (HTML) | `app/controllers/`, `app/templates/` | parse the query string or form, call one service method, render a template | SQL, business decisions |
+| Presentation (REST) | `app/controllers/api/` | read the path and query parameters, call one service method, return a DTO (`schemas.py`) as JSON; turn the service's errors into 404 and 422 | SQL, business decisions |
+| Service | `app/services/` | paging rules, filter choices, per-period averages (validation, periods, rounding), running the ETL steps | HTTP, templates |
+| Data access | `app/repositories/` | all the queries, including the averages computed in SQL; returns the plain types of `app/domain.py` | business rules, HTTP, commits |
 | Model | `app/models.py`, `app/database.py` | tables as Python classes, database sessions | anything about the web |
+
+The browser code of the client-side page is split the same way, in
+[`app/static/js/`](app/static/js/):
+
+| Layer | Module | Responsibility |
+| --- | --- | --- |
+| Data access | `api-client.js` | the only module that calls `fetch()`; one function per endpoint; HTTP errors become `ApiError` |
+| Model | `period-averages-model.js` | defaults, selection rules, a stable color per country, report → table rows and chart lines; no DOM, no `fetch()` |
+| View | `period-averages-view.js` | draws the drop-downs, the table and the Chart.js chart, only with `textContent`; decides nothing |
+| Controller | `period-averages-page.js` | reacts to the filters, cancels outdated requests (`AbortController`), connects the other modules |
 
 [`app/dependencies.py`](app/dependencies.py) wires the layers with FastAPI `Depends`: for
 every request, `get_db()` opens a session, the repository receives it, and the service
@@ -153,7 +173,9 @@ Requirements: Python 3.12–3.14, Git and PostgreSQL 16 or newer. The commands a
    uvicorn app.main:app --reload
    ```
    Open <http://127.0.0.1:8000>, click **Extract fresh data from sources**, then
-   **Transform & load data from local JSON/CSV files**.
+   **Transform & load data from local JSON/CSV files**. The page
+   <http://127.0.0.1:8000/period-averages> and the API documentation
+   <http://127.0.0.1:8000/api/docs> then show the same data.
 
 All the commands below are run from the project folder with the virtual environment
 active (`source .venv/bin/activate`) and PostgreSQL running.
@@ -271,13 +293,69 @@ when a file is saved. Open <http://127.0.0.1:8000>:
 | `GET /` | `show_observations()` in `app/controllers/observation_controller.py` | `observations.html`: filters, table, pagination, the two buttons |
 | `POST /actions/extract` | `extract()` in `app/controllers/etl_controller.py` | `action_result.html`, one row per downloaded file |
 | `POST /actions/load` | `transform_and_load()` in `app/controllers/etl_controller.py` | `action_result.html`, one row per imported indicator |
+| `GET /period-averages` | `show_period_averages()` in `app/controllers/period_average_page_controller.py` | `period_averages.html`: the page shell, filled in by `app/static/js/` from the REST API |
 
-The filters form uses `method="get"`, so the filters become part of the URL, for example
-`/?country=ROU&sex=BTSX&year_from=2010&page=2`: the page can be bookmarked, shared and
-reloaded. Blank fields, unparseable years and unknown sex codes are ignored. The two
-buttons use `method="post"`, so a link click or a crawler never starts a download; a `GET`
-to these paths answers HTTP 405. Each action runs synchronously and may take 30 to 90
-seconds. The application has no JSON API yet, so there is no `/docs` page.
+A navigation bar links the two pages: **Observations** (server-side rendering) and
+**Averages per period** (client-side rendering).
+
+The filters form of the observations page uses `method="get"`, so the filters become part
+of the URL, for example `/?country=ROU&sex=BTSX&year_from=2010&page=2`: the page can be
+bookmarked, shared and reloaded. Blank fields, unparseable years and unknown sex codes are
+ignored. The two buttons use `method="post"`, so a link click or a crawler never starts a
+download; a `GET` to these paths answers HTTP 405. Each action runs synchronously and may
+take 30 to 90 seconds.
+
+The page **Averages per period** opens with the chronic respiratory disease death rate
+of Romania, France, Germany, Italy and Poland (region Europe & Central Asia), in 5-year
+periods for both sexes. Changing the indicator, the region, the countries (at most 8),
+the sex or the period length (1, 2, 5 or 10 years) sends one request to the API (two for
+a region: the country list, then the averages) and redraws only the table and the chart;
+the page is never reloaded.
+
+## REST API
+
+The API only reads data, so every endpoint is a `GET`: safe (it changes nothing on the
+server) and idempotent. The resources are nouns under `/api`; the path identifies a
+resource, and the query string only narrows or shapes the answer. Every request carries
+everything the server needs (there is no session), and the answer is plain JSON, shaped by
+the DTOs in [`app/controllers/api/schemas.py`](app/controllers/api/schemas.py).
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/regions` | region names |
+| `GET /api/countries?region=Europe%20%26%20Central%20Asia` | countries (`iso3`, `name`), all or of one region |
+| `GET /api/indicators` | indicators (`code`, `name`) |
+| `GET /api/indicators/{code}` | one indicator (`code`, `name`, `unit`) |
+| `GET /api/sexes` | the sex codes (`code`, `name`): `BTSX`, `MLE`, `FMLE` |
+| `GET /api/indicators/{code}/period-averages?country=ROU&country=FRA&first_year=2000&last_year=2024&period_years=5&sex=BTSX` | the indicator's average per country for each period (values of one sex, both sexes by default, for the whole country; rounded to 2 decimals; `null` where a country has no value in a period) |
+
+The parameters that are left out take their defaults: 2000–2024, 5-year periods, both
+sexes, no country. Example: `GET /api/indicators/OWID_CRD_DEATH_RATE/period-averages?country=ROU&country=FRA`
+
+```json
+{
+  "indicator": {"code": "OWID_CRD_DEATH_RATE",
+                "name": "Chronic respiratory diseases death rate, age-standardized (WHO Mortality Database)",
+                "unit": "deaths per 100,000 people"},
+  "periods": [{"start": 2000, "end": 2004, "label": "2000–2004"}, "…",
+              {"start": 2020, "end": 2024, "label": "2020–2024"}],
+  "series": [
+    {"country_iso3": "FRA", "country_name": "France", "averages": [14.33, 12.64, 12.29, 13.06, 12.74]},
+    {"country_iso3": "ROU", "country_name": "Romania", "averages": [24.8, 20.9, 19.26, 20.58, 22.36]}
+  ]
+}
+```
+
+| Status code | When |
+| --- | --- |
+| `200 OK` | every successful request; an unknown region gives an empty list |
+| `404 Not Found` | an unknown indicator code in the path |
+| `422 Unprocessable Content` | `period_years` below 1, text where a year is expected or an unknown sex code (checked by FastAPI); `first_year` after `last_year`, more than 20 countries or more than 100 periods (checked by the service) |
+
+With the application running, the OpenAPI description is at
+<http://127.0.0.1:8000/api/openapi.json>, and <http://127.0.0.1:8000/api/docs> lets you
+try every endpoint (*Try it out*, then *Execute*). Only the JSON routes are described
+there; the HTML pages are left out with `include_in_schema=False`.
 
 ## Tests
 
@@ -287,10 +365,14 @@ python -m pytest
 
 | Layer | Test file | How it is tested |
 | --- | --- | --- |
-| Service | `test_observation_service.py`, `test_etl_service.py` | unit tests with a fake repository or stub jobs: no database, no network |
-| Data access | `test_observation_repository.py` | against real PostgreSQL, in a temporary schema with seed data |
-| Presentation | `test_observation_controller.py`, `test_etl_controller.py` | requests with FastAPI's `TestClient`; the layers below replaced through `dependency_overrides` |
+| Service | `test_observation_service.py`, `test_etl_service.py`, `test_period_average_service.py` | unit tests with a fake repository or stub jobs: no database, no network |
+| Data access | `test_observation_repository.py`, `test_period_average_repository.py` | against real PostgreSQL, in a temporary schema with seed data |
+| Presentation (HTML) | `test_observation_controller.py`, `test_etl_controller.py` | requests with FastAPI's `TestClient`; the layers below replaced through `dependency_overrides` |
+| Presentation (REST) | `test_period_average_api.py`, `test_reference_data_api.py` | a fake service for the JSON shape, the parameters and the status codes; full-stack requests on the seed data; the OpenAPI paths |
+| Page shell | `test_period_average_page_controller.py` | the HTML and the four scripts are served, without a database |
 | Architecture | `test_architecture.py` | the dependency rule (Task 3.4) |
+
+The JavaScript is checked by hand in the browser (see [`docs/lab4_results.md`](docs/lab4_results.md)).
 
 The database tests use `TEST_DATABASE_URL`, or `DATABASE_URL` if that is not set, but never
 touch the application data: each run creates a temporary `test_<random>` schema, rolls back
@@ -326,12 +408,14 @@ global-health-app/
 │   ├── models.py         # SQLAlchemy ORM models, Sex and ResidenceArea
 │   ├── create_tables.py  # run the migrations
 │   ├── controllers/      # presentation: routes and form parsing
-│   ├── templates/        # presentation: Jinja2 views
+│   │   └── api/          # REST controllers and the DTOs (schemas.py)
+│   ├── templates/        # presentation: Jinja2 views and the page shell
+│   ├── static/js/        # client-side page: data access, model, view, controller
 │   ├── services/         # business rules
 │   └── repositories/     # data access
 ├── notebooks/lab2_exploration.ipynb   # Task 2.1
 ├── docs/
-│   ├── lab2_results.md, lab3_results.md, img/   # task results and screenshots
-│   └── prompts/lab2.md, prompts/lab3.md         # prompts sent to the AI assistant
+│   ├── lab2_results.md, lab3_results.md, lab4_results.md, img/   # task results and screenshots
+│   └── prompts/lab2.md, prompts/lab3.md, prompts/lab4.md         # prompts sent to the AI assistant
 └── tests/                # one test file per layer, plus the architecture test
 ```

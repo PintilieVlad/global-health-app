@@ -81,3 +81,25 @@ contains the prompts that produced it, so this file grows with the commits.
     and the route in `period_average_api.py`. Tests for the service, the REST controller
     (with a fake service and on the database) and the OpenAPI paths.
 - Your changes: none, the code is used as generated.
+
+## Prompt 2 – Results, screenshots and README
+
+- Tool and model: Claude (Anthropic), Claude desktop app, model `claude-opus-5-5`
+- Date: 2026-12-01
+- Prompt: a screenshot of the VS Code terminal, without text, after
+  `bash ~/PycharmProjects/global-health-extras/lab4.sh start`. The script had added the six
+  commits under my name, run the tests (127 passed) and started the application.
+- Result: commit **"Lab 4: results, prompts and README"**.
+  - The assistant sent the 17 requests of Task 4.1 to my running application, from its
+    browser pane on my Mac, and compared the answers with those of its own copy (all
+    identical).
+  - It took the five screenshots in `docs/img/lab4-*.jpg`, and read the network log and the
+    sizes for the comparison of Task 4.2. On the averages page it changed only the filters,
+    and on `/api/docs` it sent one `GET` with *Execute*; it did not press the *Extract* or
+    *Transform & load* buttons.
+  - It wrote `docs/lab4_results.md`, this entry, and the Lab 4 parts of `README.md`:
+    status, architecture, layers, the new *REST API* section, tests and project
+    structure.
+  - The text of the tasks was still not available, so the results follow the deliverables
+    and the example commits of the handout, as explained at the top of the results.
+- Your changes: none, the files are used as generated.
