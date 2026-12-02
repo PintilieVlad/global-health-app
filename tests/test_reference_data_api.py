@@ -88,6 +88,8 @@ def test_openapi_describes_only_the_json_api(client: TestClient) -> None:
         "/api/indicators",
         "/api/indicators/{indicator_code}",
         "/api/indicators/{indicator_code}/period-averages",
+        "/api/ml/algorithms",
+        "/api/ml/classification/evaluations",
         "/api/regions",
         "/api/sexes",
     ]

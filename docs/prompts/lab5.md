@@ -100,4 +100,10 @@ contains the prompts that produced it, so this file grows with the commits.
     `ClassificationRequest`, `CountryPrediction` and `ClassificationResult`, and
     `UnknownAlgorithmError` in `app/errors.py`. Tests: `tests/synthetic_countries.py`
     (180 synthetic countries) and `tests/test_classification_service.py`.
+  - **"Lab 5: classification REST endpoints (backend)".**
+    `app/controllers/api/ml_api.py`: `GET /api/ml/algorithms` (the algorithms with the
+    description of their parameters) and `POST /api/ml/classification/evaluations`
+    (one evaluation; it stores nothing, so 200 OK). The request and response DTOs in
+    `schemas.py`; an unknown algorithm gives 404, invalid settings 422. Tests:
+    `tests/test_ml_api.py`, on the synthetic countries.
 - Your changes: none, the code is used as generated.

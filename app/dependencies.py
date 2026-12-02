@@ -14,6 +14,7 @@ from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.observation_repository import ObservationRepository
 from app.repositories.period_average_repository import PeriodAverageRepository
 from app.services.analysis_service import AnalysisService
+from app.services.classification_service import ClassificationService
 from app.services.etl_service import EtlService
 from app.services.observation_service import ObservationService
 from app.services.period_average_service import PeriodAverageService
@@ -39,3 +40,9 @@ def get_analysis_service(
     session: Annotated[Session, Depends(get_db)],
 ) -> AnalysisService:
     return AnalysisService(AnalysisRepository(session))
+
+
+def get_classification_service(
+    session: Annotated[Session, Depends(get_db)],
+) -> ClassificationService:
+    return ClassificationService(AnalysisRepository(session))

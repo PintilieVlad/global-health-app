@@ -6,8 +6,8 @@ Layers (dependencies point one way):
   - REST API: ``app.controllers.api`` (JSON under ``/api``, DTOs in ``schemas.py``)
   - client-side rendering: a page shell (``period_average_page_controller``) and the
     JavaScript modules in ``app/static/js``, which call the REST API
-- service: ``app.services`` (paging rules, per-period averages, statistics, ETL
-  orchestration)
+- service: ``app.services`` (paging rules, per-period averages, statistics,
+  classification, ETL orchestration), with ``app.ml`` (algorithms and metrics)
 - data access: ``app.repositories`` (SQLAlchemy queries)
 """
 
@@ -25,6 +25,7 @@ from app.controllers import (
 from app.controllers.api import (
     API_DOCS_URL,
     analysis_api,
+    ml_api,
     period_average_api,
     reference_data_api,
 )
@@ -38,8 +39,10 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Global Health Data Platform",
         description=(
-            "Read-only REST API for air pollution and respiratory disease indicators "
-            "from the World Bank, WHO and Our World in Data."
+            "REST API for air pollution and respiratory disease indicators from the "
+            "World Bank, WHO and Our World in Data: lookups, averages per period, "
+            "statistics and the evaluation of classifiers. No request changes the "
+            "stored data."
         ),
         openapi_url="/api/openapi.json",
         docs_url=API_DOCS_URL,
@@ -54,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(reference_data_api.router)
     app.include_router(period_average_api.router)
     app.include_router(analysis_api.router)
+    app.include_router(ml_api.router)
     return app
 
 
