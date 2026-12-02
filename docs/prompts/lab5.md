@@ -32,3 +32,20 @@ contains the prompts that produced it, so this file grows with the commits.
   - It chose the analyses whose questions the data can answer, and it kept the other
     question as an example run.
 - Your changes: none, the plan is used as written.
+
+## Prompt 2 – The code of the two analyses
+
+- Tool and model: Claude (Anthropic), Claude desktop app, model `claude-opus-5-5`
+- Date: 2026-12-02
+- Prompt: the answer *Write the code now*, to the assistant's question about the plan.
+  Task 5.1 asks for the plan to be checked before the code is written, so the assistant
+  asked whether to wait. The plan stays the first commit of the lab.
+- Result: the code of the commits below, with their tests. Each commit passes all the
+  tests on its own.
+  - **"Lab 5: domain errors shared by all services (refactor)".** `UnknownIndicatorError`
+    and `InvalidQueryError` move from `period_average_service.py` to `app/errors.py`, so
+    that the new services can raise them too. `domain_errors_as_http()` in
+    `app/controllers/api/errors.py` turns them into 404 and 422 for every REST
+    controller, and the Lab 4 controller now uses it. `tests/test_architecture.py`
+    also checks `app/errors.py`.
+- Your changes: none, the code is used as generated.

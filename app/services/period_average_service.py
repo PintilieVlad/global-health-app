@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.domain import IndicatorInfo, PeriodAverage, PeriodAverageQuery
+from app.errors import InvalidQueryError, UnknownIndicatorError
 from app.models import ResidenceArea
 from app.repositories.period_average_repository import PeriodAverageRepository
 
@@ -26,14 +27,6 @@ AVERAGE_PRECISION = Decimal("0.01")
 # are averaged, so a male and a female value (or an urban and a rural one) never count
 # as two observations of the same year.
 AVERAGED_AREA = ResidenceArea.TOTAL
-
-
-class UnknownIndicatorError(LookupError):
-    """No indicator has the requested code."""
-
-
-class InvalidQueryError(ValueError):
-    """The query cannot be answered as asked (for example, the years are reversed)."""
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,8 @@
 """Task 3.4: the dependency rule, checked automatically.
 
-The lower layers must not depend on the web layer above them: app/domain.py and the
-files in app/repositories/ and app/services/ may not import FastAPI, the controllers
-or the dependency wiring.
+The lower layers must not depend on the web layer above them: app/domain.py,
+app/errors.py and the files in app/repositories/ and app/services/ may not import
+FastAPI, the controllers or the dependency wiring.
 """
 
 import ast
@@ -33,6 +33,7 @@ def _is_forbidden(module: str) -> bool:
 
 LOWER_LAYER_FILES = [
     APP / "domain.py",
+    APP / "errors.py",
     *sorted((APP / "repositories").glob("*.py")),
     *sorted((APP / "services").glob("*.py")),
 ]

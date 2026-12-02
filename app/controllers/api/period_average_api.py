@@ -3,15 +3,16 @@
 ``GET /api/indicators/{indicator_code}`` reads one indicator: the code in the path
 identifies the resource. ``GET /api/indicators/{indicator_code}/period-averages`` reads a
 sub-resource of it, and its query string (``?country=ROU&country=FRA``) only narrows the
-answer. The service's domain errors become HTTP status codes here, in the presentation
-layer: an unknown indicator is 404 Not Found, and a query that cannot be answered is 422
-Unprocessable Content.
+answer. The service's domain errors become HTTP status codes in the presentation layer,
+through ``domain_errors_as_http()``: an unknown indicator is 404 Not Found, and a query
+that cannot be answered is 422 Unprocessable Content.
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
+from app.controllers.api.errors import domain_errors_as_http
 from app.controllers.api.schemas import IndicatorDetailResponse, PeriodAveragesResponse
 from app.dependencies import get_period_average_service
 from app.domain import PeriodAverageQuery
@@ -20,9 +21,7 @@ from app.services.period_average_service import (
     DEFAULT_FIRST_YEAR,
     DEFAULT_LAST_YEAR,
     DEFAULT_PERIOD_YEARS,
-    InvalidQueryError,
     PeriodAverageService,
-    UnknownIndicatorError,
 )
 
 # No router-wide tag: the OpenAPI page lists the single indicator with the other
@@ -66,10 +65,8 @@ def period_average_query(
 )
 def get_indicator(indicator_code: str, service: Service) -> IndicatorDetailResponse:
     """One indicator: its code, name and unit of measure."""
-    try:
+    with domain_errors_as_http():
         indicator = service.get_indicator(indicator_code)
-    except UnknownIndicatorError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
     return IndicatorDetailResponse.from_domain(indicator)
 
 
@@ -91,12 +88,6 @@ def get_period_averages(
     (values of one sex, both sexes by default, for the whole country; rounded to 2
     decimals; ``null`` where a country has no value in a period). Countries without any
     value are left out."""
-    try:
+    with domain_errors_as_http():
         report = service.get_report(query)
-    except UnknownIndicatorError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
-    except InvalidQueryError as error:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
-        ) from error
     return PeriodAveragesResponse.from_domain(report)
