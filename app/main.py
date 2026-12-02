@@ -6,7 +6,8 @@ Layers (dependencies point one way):
   - REST API: ``app.controllers.api`` (JSON under ``/api``, DTOs in ``schemas.py``)
   - client-side rendering: a page shell (``period_average_page_controller``) and the
     JavaScript modules in ``app/static/js``, which call the REST API
-- service: ``app.services`` (paging rules, per-period averages, ETL orchestration)
+- service: ``app.services`` (paging rules, per-period averages, statistics, ETL
+  orchestration)
 - data access: ``app.repositories`` (SQLAlchemy queries)
 """
 
@@ -20,7 +21,12 @@ from app.controllers import (
     observation_controller,
     period_average_page_controller,
 )
-from app.controllers.api import API_DOCS_URL, period_average_api, reference_data_api
+from app.controllers.api import (
+    API_DOCS_URL,
+    analysis_api,
+    period_average_api,
+    reference_data_api,
+)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -45,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(etl_controller.router)
     app.include_router(reference_data_api.router)
     app.include_router(period_average_api.router)
+    app.include_router(analysis_api.router)
     return app
 
 

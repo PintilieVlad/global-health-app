@@ -83,6 +83,7 @@ def test_openapi_describes_only_the_json_api(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert sorted(response.json()["paths"]) == [
+        "/api/analysis/relationship",
         "/api/countries",
         "/api/indicators",
         "/api/indicators/{indicator_code}",

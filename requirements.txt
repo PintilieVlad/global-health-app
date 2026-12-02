@@ -8,6 +8,7 @@ alembic
 pandas
 scipy
 statsmodels
+plotly
 requests
 pycountry
 jupyter

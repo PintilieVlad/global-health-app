@@ -12,10 +12,11 @@ of observations behind an average, stay on the server.
 """
 
 from decimal import Decimal
+from typing import Annotated, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.domain import IndicatorInfo, Option
+from app.domain import Correlation, IndicatorInfo, Option, Relationship, SlopeEstimate
 from app.services.period_average_service import (
     CountrySeries,
     Period,
@@ -100,3 +101,69 @@ class PeriodAveragesResponse(BaseModel):
 
 def _to_number(value: Decimal | None) -> float | None:
     return float(value) if value is not None else None
+
+
+# --- Lab 5: analysis --------------------------------------------------------------
+
+# A Plotly figure ({"data": [...], "layout": {...}}), drawn as it is by plotly.js;
+# OpenAPI documents it only as an object.
+PlotlyFigure = Annotated[dict[str, Any], Field(description="Plotly figure: data and layout")]
+
+
+class CorrelationResponse(BaseModel):
+    coefficient: float
+    p_value: float
+
+    @classmethod
+    def from_domain(cls, correlation: Correlation) -> "CorrelationResponse":
+        return cls(coefficient=correlation.coefficient, p_value=correlation.p_value)
+
+
+class SlopeResponse(BaseModel):
+    value: float
+    ci_low: float
+    ci_high: float
+
+    @classmethod
+    def from_domain(cls, slope: SlopeEstimate) -> "SlopeResponse":
+        return cls(value=slope.value, ci_low=slope.ci_low, ci_high=slope.ci_high)
+
+
+class RelationshipResponse(BaseModel):
+    x_indicator: IndicatorDetailResponse
+    y_indicator: IndicatorDetailResponse
+    control_indicator: IndicatorDetailResponse | None
+    log_x: bool
+    log_y: bool
+    log_control: bool
+    n: int
+    pearson: CorrelationResponse
+    spearman: CorrelationResponse
+    intercept: float
+    slope: SlopeResponse
+    controlled_slope: SlopeResponse | None
+    figure: PlotlyFigure
+
+    @classmethod
+    def from_domain(
+        cls, relationship: Relationship, figure: dict[str, Any]
+    ) -> "RelationshipResponse":
+        control = relationship.control_indicator
+        controlled = relationship.controlled_slope
+        return cls(
+            x_indicator=IndicatorDetailResponse.from_domain(relationship.x_indicator),
+            y_indicator=IndicatorDetailResponse.from_domain(relationship.y_indicator),
+            control_indicator=(
+                IndicatorDetailResponse.from_domain(control) if control else None
+            ),
+            log_x=relationship.log_x,
+            log_y=relationship.log_y,
+            log_control=relationship.log_control,
+            n=len(relationship.points),
+            pearson=CorrelationResponse.from_domain(relationship.pearson),
+            spearman=CorrelationResponse.from_domain(relationship.spearman),
+            intercept=relationship.intercept,
+            slope=SlopeResponse.from_domain(relationship.slope),
+            controlled_slope=SlopeResponse.from_domain(controlled) if controlled else None,
+            figure=figure,
+        )

@@ -58,4 +58,12 @@ contains the prompts that produced it, so this file grows with the commits.
     OLS slope with its 95% interval, and the slope with the control. Tests:
     `test_analysis_table.py`, `test_analysis_repository.py` (PostgreSQL) and
     `test_analysis_service.py` (a fake repository, with data whose answer is known).
+  - **"Lab 5: relationship REST endpoint with a Plotly figure (backend)".** `plotly` in
+    `requirements.txt`. `GET /api/analysis/relationship?x=…&y=…&control=…` in
+    `app/controllers/api/analysis_api.py`, its DTOs in `schemas.py`, and
+    `figures.scatter_with_line()`: one point per country, in one colour, with the OLS
+    line of the service; long axis titles are broken into lines. `get_analysis_service()`
+    in `app/dependencies.py`, and the router in `app/main.py`. Tests:
+    `test_analysis_api.py` (a fake service, and the full stack for 404 and 422), and the
+    new path in the OpenAPI test.
 - Your changes: none, the code is used as generated.
