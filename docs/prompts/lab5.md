@@ -83,4 +83,12 @@ contains the prompts that produced it, so this file grows with the commits.
     `analysis-page.js`, with the defaults right away. The assistant also checked the page
     in a headless Chrome: the defaults, a run without the control, the error for x = y,
     and another question.
+  - **"Lab 5: classification algorithms and metrics (backend)".** `scikit-learn` in
+    `requirements.txt`. The package `app/ml/`: `algorithms.py` describes the baseline
+    (`DummyClassifier`), KNN and the SVM with their parameters (`ParameterSpec`), checks
+    the values and builds the pipeline (imputer, scaler, classifier); `metrics.py`
+    computes the confusion matrix and its ratios. The defaults were chosen on my data:
+    k = 5, and an rbf kernel with C = 1 and gamma = 0.3. The types `ParameterValue`
+    and `BinaryMetrics` in `app/domain.py`. Tests: `test_ml_algorithms.py`,
+    `test_ml_metrics.py`, and `tests/test_architecture.py` now also checks `app/ml/`.
 - Your changes: none, the code is used as generated.

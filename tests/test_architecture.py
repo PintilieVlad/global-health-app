@@ -1,8 +1,8 @@
 """Task 3.4: the dependency rule, checked automatically.
 
 The lower layers must not depend on the web layer above them: app/domain.py,
-app/errors.py and the files in app/repositories/ and app/services/ may not import
-FastAPI, the controllers or the dependency wiring.
+app/errors.py and the files in app/repositories/, app/services/ and app/ml/ may not
+import FastAPI, the controllers or the dependency wiring.
 """
 
 import ast
@@ -36,6 +36,7 @@ LOWER_LAYER_FILES = [
     APP / "errors.py",
     *sorted((APP / "repositories").glob("*.py")),
     *sorted((APP / "services").glob("*.py")),
+    *sorted((APP / "ml").glob("*.py")),
 ]
 
 

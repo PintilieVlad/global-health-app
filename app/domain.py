@@ -161,3 +161,24 @@ class Relationship:
     # The slope of x when the control is in the model too: y ~ x + control.
     controlled_slope: SlopeEstimate | None
     points: tuple[RelationshipPoint, ...]
+
+
+# A value of an algorithm parameter, for example k = 5 or kernel = "rbf".
+ParameterValue = int | float | str
+
+
+@dataclass(frozen=True)
+class BinaryMetrics:
+    """The confusion matrix of a binary classifier and its ratios; ``None`` where a
+    ratio would divide by zero (for example, the precision of a model that flags no
+    country)."""
+
+    tp: int
+    tn: int
+    fp: int
+    fn: int
+    sensitivity: float | None
+    specificity: float | None
+    precision: float | None
+    npv: float | None
+    accuracy: float | None

@@ -9,6 +9,7 @@ pandas
 scipy
 statsmodels
 plotly
+scikit-learn
 requests
 pycountry
 jupyter
