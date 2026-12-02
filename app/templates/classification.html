@@ -5,6 +5,12 @@
 <style>
     #classification .status.error { color: var(--pico-del-color); }
     #classification #parameters small { display: block; color: var(--pico-muted-color); }
+    #classification .number { text-align: right; font-variant-numeric: tabular-nums; }
+    #classification #runs td { vertical-align: top; }
+    #classification #runs mark { padding: 0 0.2rem; }
+    #classification .explain { font-size: 0.875em; color: var(--pico-muted-color); }
+    #classification .explain dt { font-weight: 600; }
+    #classification .explain dd { margin: 0 0 0.5rem 0; }
 </style>
 {% endblock %}
 
@@ -64,10 +70,64 @@
                 <label><input type="checkbox" name="stratify" checked> Stratified split (each class in the same share in both parts)</label>
             </fieldset>
         </fieldset>
+
+        <button type="submit">Run</button>
     </form>
 
     <p class="status" role="status" aria-live="polite">Loading…</p>
+
+    <section>
+        <h2>Last run</h2>
+        <div id="result"><p>No run yet.</p></div>
+        <dl class="explain">
+            <dt>TP, FN</dt>
+            <dd>Countries whose exposure to PM2.5 fell by at least the threshold, that the
+                model found (true positives) or missed (false negatives).</dd>
+            <dt>FP, TN</dt>
+            <dd>Countries whose exposure fell less, or rose, that the model flagged wrongly
+                (false positives) or correctly left out (true negatives).</dd>
+            <dt>Accuracy</dt>
+            <dd>The share of the evaluated countries classified correctly:
+                (TP + TN) / all. Compare it with the baseline, which always answers the
+                larger class: a model is useful only if it clearly beats it.</dd>
+            <dt>Sensitivity</dt>
+            <dd>Of the countries whose exposure fell by at least the threshold, the share
+                the model finds: TP / (TP + FN).</dd>
+            <dt>Specificity</dt>
+            <dd>Of the other countries, the share it correctly leaves out:
+                TN / (TN + FP).</dd>
+            <dt>Precision (PPV)</dt>
+            <dd>Of the countries it flags, the share whose exposure really fell by at
+                least the threshold: TP / (TP + FP).</dd>
+            <dt>NPV</dt>
+            <dd>Of the countries it does not flag, the share whose exposure really did not
+                fall that much: TN / (TN + FN).</dd>
+            <dt>—</dt>
+            <dd>Not defined: for example the precision of a model that flags no country
+                (a division by zero).</dd>
+            <dt>Hold-out or leave-one-out</dt>
+            <dd>Hold-out tests the model on one share of the countries only (40 of 200 with
+                a test share of 0.2), so another random state can give a quite different
+                result. Leave-one-out predicts every country once, with a model trained on
+                all the others: slower, but it uses every country, so its result is the
+                steadier one.</dd>
+            <dt>What the numbers cannot say</dt>
+            <dd>A model that beats the baseline predicts from associations: it does not say
+                why the exposure fell. PM2.5 exposure is itself a modelled estimate, built
+                from satellite data and models.</dd>
+        </dl>
+    </section>
+
+    <section>
+        <h2>Runs of this visit</h2>
+        <p><small>Untick a run to leave it out of the comparison. A marked setting changed
+            since the ticked run above it. In the chart, each bar is a run; the baseline
+            runs are gray.</small></p>
+        <div class="overflow-auto"><table id="runs" class="striped"></table></div>
+        <div id="comparison"></div>
+    </section>
 </div>
 
+<script src="{{ plotly_js }}" charset="utf-8"></script>
 <script type="module" src="{{ url_for('static', path='js/classification-page.js') }}"></script>
 {% endblock %}

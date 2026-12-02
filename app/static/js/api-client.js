@@ -1,5 +1,6 @@
 // Data access layer (client): the only module that talks to the REST API.
-// One function per endpoint; each sends one GET and resolves to the parsed JSON body.
+// One function per endpoint; each sends one request (a GET, or a POST for an
+// evaluation) and resolves to the parsed JSON body.
 
 const API_ROOT = "/api";
 
@@ -18,6 +19,19 @@ async function getJson(path, params = new URLSearchParams(), signal = undefined)
   const response = await fetch(url, { headers: { Accept: "application/json" }, signal });
   // fetch() fails only when there is no answer at all; a 404 or 422 is an answer, so
   // the status must be checked here.
+  if (!response.ok) {
+    throw new ApiError(response.status, await errorDetail(response));
+  }
+  return response.json();
+}
+
+/** Sends ``body`` as JSON; the answer is checked like the answer of a GET. */
+async function postJson(path, body) {
+  const response = await fetch(`${API_ROOT}${path}`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (!response.ok) {
     throw new ApiError(response.status, await errorDetail(response));
   }
@@ -92,4 +106,9 @@ export function fetchRelationship(params) {
 /** The baseline and the classifiers, with the description of their parameters. */
 export function fetchAlgorithms() {
   return getJson("/ml/algorithms");
+}
+
+/** Runs one evaluation; ``request`` is the JSON body of the API (see buildRequest()). */
+export function evaluateClassifier(request) {
+  return postJson("/ml/classification/evaluations", request);
 }

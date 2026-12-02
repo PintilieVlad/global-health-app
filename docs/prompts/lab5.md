@@ -113,4 +113,11 @@ contains the prompts that produced it, so this file grows with the commits.
     algorithms from `GET /api/ml/algorithms` and build one input per parameter from its
     description (a number input with its range, or a select of its choices). Tests:
     `tests/test_classification_page_controller.py`.
+  - **"Lab 5: classification page runs and compares the models (frontend)".**
+    `evaluateClassifier()` (a POST) in `api-client.js`; `classification-model.js` (the
+    request built from the form, the runs of the visit, the settings each run changed,
+    the data of the comparison chart); in the view, the confusion matrix, the metrics,
+    the countries the model got wrong, the table of the runs and a Plotly chart with one
+    panel per metric, the baseline in gray. Under the result, every metric is explained
+    for a reader who is not a statistician. Tests: the page test, extended.
 - Your changes: none, the code is used as generated.

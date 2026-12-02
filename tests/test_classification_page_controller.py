@@ -8,6 +8,7 @@ GET /api/ml/algorithms.
 
 import pytest
 from fastapi.testclient import TestClient
+from plotly.offline import get_plotlyjs_version
 
 from app.domain import ImputerStrategy, Validation
 from app.services.classification_service import (
@@ -18,7 +19,14 @@ from app.services.classification_service import (
     MIN_TEST_SIZE,
 )
 
-SCRIPTS = ["api-client.js", "dom.js", "classification-view.js", "classification-page.js"]
+SCRIPTS = [
+    "api-client.js",
+    "dom.js",
+    "format.js",
+    "classification-model.js",
+    "classification-view.js",
+    "classification-page.js",
+]
 
 
 def test_page_shell_with_the_settings(client: TestClient) -> None:
@@ -59,6 +67,32 @@ def test_the_form_shows_the_defaults_and_choices_of_the_service(
     assert f'name="random_state" value="{DEFAULT_RANDOM_STATE}"' in html
     for choice in (*Validation, *ImputerStrategy):
         assert f'<option value="{choice}">' in html
+
+
+def test_the_result_and_the_runs_have_their_place(client: TestClient) -> None:
+    html = client.get("/classification").text
+
+    assert '<button type="submit">Run</button>' in html
+    assert '<div id="result"><p>No run yet.</p></div>' in html
+    # Filled in by the browser after each run.
+    assert '<table id="runs" class="striped"></table>' in html
+    assert '<div id="comparison"></div>' in html
+
+
+def test_every_metric_is_explained(client: TestClient) -> None:
+    html = client.get("/classification").text
+
+    for term in ("TP, FN", "FP, TN", "Accuracy", "Sensitivity", "Specificity",
+                 "Precision (PPV)", "NPV", "Hold-out or leave-one-out"):
+        assert f"<dt>{term}</dt>" in html
+    assert "TP / (TP + FN)" in html
+
+
+def test_plotly_js_comes_before_the_page_module(client: TestClient) -> None:
+    html = client.get("/classification").text
+
+    plotly_js = f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
+    assert html.index(f'<script src="{plotly_js}"') < html.index("classification-page.js")
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

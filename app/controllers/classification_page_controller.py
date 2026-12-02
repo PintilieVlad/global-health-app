@@ -1,15 +1,16 @@
 """Controller for the classification page shell.
 
 The browser fills the page from the REST API: it lists the algorithms and builds the
-inputs of their parameters from GET /api/ml/algorithms. This route sends only the
-settings that are the same for every algorithm (the data and the validation), with the
-defaults of the classification service, and needs no service or database.
+inputs of their parameters from GET /api/ml/algorithms, runs the evaluations and draws
+the chart that compares them with plotly.js. This route sends only the settings that
+are the same for every algorithm (the data and the validation), with the defaults of
+the classification service, and needs no service or database.
 """
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from app.controllers.templating import templates
+from app.controllers.templating import PLOTLY_JS, templates
 from app.domain import ImputerStrategy, Validation
 from app.services.classification_service import (
     DEFAULT_RANDOM_STATE,
@@ -52,6 +53,7 @@ def show_classification(request: Request) -> HTMLResponse:
         request,
         "classification.html",
         {
+            "plotly_js": PLOTLY_JS,
             "start_period": _years(START_PERIOD),
             "end_period": _years(END_PERIOD),
             "features": list(FEATURES.values()),
