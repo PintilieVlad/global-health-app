@@ -48,4 +48,14 @@ contains the prompts that produced it, so this file grows with the commits.
     `app/controllers/api/errors.py` turns them into 404 and 422 for every REST
     controller, and the Lab 4 controller now uses it. `tests/test_architecture.py`
     also checks `app/errors.py`.
+  - **"Lab 5: country means and relationship statistics (backend)".** `scipy` and
+    `statsmodels` in `requirements.txt`. The domain types `CountryValue`,
+    `SlopeEstimate`, `Correlation`, `RelationshipQuery`, `RelationshipPoint` and
+    `Relationship`. `AnalysisRepository.country_means()` (the mean per country and
+    indicator, computed in PostgreSQL; both sexes, whole country). `analysis_table.py`
+    (long rows to one row per country; GDP per capita as log10).
+    `AnalysisService.relationship()`: Pearson r and Spearman ρ with their p-values, the
+    OLS slope with its 95% interval, and the slope with the control. Tests:
+    `test_analysis_table.py`, `test_analysis_repository.py` (PostgreSQL) and
+    `test_analysis_service.py` (a fake repository, with data whose answer is known).
 - Your changes: none, the code is used as generated.

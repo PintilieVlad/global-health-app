@@ -6,6 +6,8 @@ psycopg[binary]
 python-dotenv
 alembic
 pandas
+scipy
+statsmodels
 requests
 pycountry
 jupyter

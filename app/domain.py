@@ -91,3 +91,73 @@ class PeriodAverage:
     period_start: int
     average: Decimal
     observation_count: int
+
+
+@dataclass(frozen=True)
+class CountryValue:
+    """The mean of one indicator for one country over the chosen years."""
+
+    country_iso3: str
+    country_name: str
+    region: str | None
+    indicator_code: str
+    value: float
+
+
+@dataclass(frozen=True)
+class SlopeEstimate:
+    """The slope of a regression line fitted by ordinary least squares (OLS), with its
+    95% confidence interval: if the interval does not contain 0, the effect is clear."""
+
+    value: float
+    ci_low: float
+    ci_high: float
+
+
+@dataclass(frozen=True)
+class Correlation:
+    """A correlation coefficient, from -1 through 0 (no relation) to 1, and its
+    p-value: the chance of a coefficient at least this far from 0 if there were no
+    relation at all."""
+
+    coefficient: float
+    p_value: float
+
+
+@dataclass(frozen=True)
+class RelationshipQuery:
+    """How y goes with x across countries, each country by its mean over the years;
+    optionally with a control variable."""
+
+    x_code: str
+    y_code: str
+    first_year: int
+    last_year: int
+    control_code: str | None = None
+
+
+@dataclass(frozen=True)
+class RelationshipPoint:
+    country_iso3: str
+    country_name: str
+    region: str
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class Relationship:
+    x_indicator: IndicatorInfo
+    y_indicator: IndicatorInfo
+    control_indicator: IndicatorInfo | None
+    # Which variables entered as log10 (GDP per capita does).
+    log_x: bool
+    log_y: bool
+    log_control: bool
+    pearson: Correlation
+    spearman: Correlation
+    intercept: float
+    slope: SlopeEstimate
+    # The slope of x when the control is in the model too: y ~ x + control.
+    controlled_slope: SlopeEstimate | None
+    points: tuple[RelationshipPoint, ...]
