@@ -5,8 +5,9 @@ The page needs no database: the ``client`` fixture fails any test that touches o
 
 import pytest
 from fastapi.testclient import TestClient
+from plotly.offline import get_plotlyjs_version
 
-SCRIPTS = ["dom.js", "analysis-model.js", "analysis-view.js", "analysis-page.js"]
+SCRIPTS = ["dom.js", "format.js", "analysis-model.js", "analysis-view.js", "analysis-page.js"]
 
 
 def test_page_shell_with_the_relationship_form(client: TestClient) -> None:
@@ -46,3 +47,11 @@ def test_navigation_marks_the_analysis_page(client: TestClient) -> None:
 
     assert '<a href="/analysis" aria-current="page">Analysis</a>' in html
     assert '<a href="/period-averages">Averages per period</a>' in html
+
+
+def test_plotly_js_matches_the_python_package(client: TestClient) -> None:
+    html = client.get("/analysis").text
+
+    plotly_js = f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
+    # plotly.js first: the page module draws with it.
+    assert html.index(f'<script src="{plotly_js}"') < html.index("analysis-page.js")

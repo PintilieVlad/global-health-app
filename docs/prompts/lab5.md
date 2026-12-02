@@ -74,4 +74,13 @@ contains the prompts that produced it, so this file grows with the commits.
     defaults of the plan), `analysis-view.js` and `analysis-page.js`, which fill the
     drop-down lists from `GET /api/indicators`. Test:
     `tests/test_analysis_page_controller.py`.
+  - **"Lab 5: analysis page draws the statistics and the figure (frontend)".**
+    `PLOTLY_JS` in `app/controllers/templating.py` (the plotly.js version of the
+    installed Python package) and its `<script>` in the template;
+    `fetchRelationship()` in `api-client.js`; `format.js` (shared by the models); the
+    table of the statistics in `analysis-model.js` (p-values, slopes with their 95%
+    intervals); `Plotly.react()` in `analysis-view.js`; and the run of every form in
+    `analysis-page.js`, with the defaults right away. The assistant also checked the page
+    in a headless Chrome: the defaults, a run without the control, the error for x = y,
+    and another question.
 - Your changes: none, the code is used as generated.

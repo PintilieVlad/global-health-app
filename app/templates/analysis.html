@@ -4,6 +4,12 @@
 {% block head %}
 <style>
     #analysis .chart { min-height: 520px; }
+    /* A ring in the page's own background colour around each point, so overlapping
+       countries stay apart in the light and in the dark theme. */
+    #analysis .chart .scatterlayer path.point {
+        stroke: var(--pico-background-color) !important;
+        stroke-width: 2px !important;
+    }
     #analysis .number { text-align: right; font-variant-numeric: tabular-nums; }
     #analysis .status.error { color: var(--pico-del-color); }
     #analysis .explain { font-size: 0.875em; color: var(--pico-muted-color); }
@@ -78,5 +84,6 @@
     </section>
 </div>
 
+<script src="{{ plotly_js }}" charset="utf-8"></script>
 <script type="module" src="{{ url_for('static', path='js/analysis-page.js') }}"></script>
 {% endblock %}

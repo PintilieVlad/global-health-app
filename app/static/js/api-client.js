@@ -79,3 +79,10 @@ export function fetchPeriodAverages(query, signal) {
   const code = encodeURIComponent(query.indicatorCode);
   return getJson(`/indicators/${code}/period-averages`, params, signal);
 }
+
+// Lab 5: the analyses. ``params`` is the URLSearchParams of a form, whose field
+// names are the query parameters of the API.
+
+export function fetchRelationship(params) {
+  return getJson("/analysis/relationship", params);
+}
