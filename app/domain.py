@@ -5,8 +5,10 @@ out of the services and repositories. frozen=True makes them read-only, so no la
 change what another layer sent it.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 
 from app.models import ResidenceArea, Sex
 
@@ -182,3 +184,58 @@ class BinaryMetrics:
     precision: float | None
     npv: float | None
     accuracy: float | None
+
+
+class Validation(StrEnum):
+    """How a classifier is evaluated."""
+
+    HOLDOUT = "holdout"  # one train/test split
+    LOO = "loo"  # leave-one-out: every country, by a model trained on all the others
+
+
+class ImputerStrategy(StrEnum):
+    """What fills in a missing feature: the median or the mean of the training
+    countries."""
+
+    MEDIAN = "median"
+    MEAN = "mean"
+
+
+@dataclass(frozen=True)
+class ClassificationRequest:
+    """The settings of one evaluation: the algorithm and its parameters, the data (the
+    features, the threshold of the target) and the validation. It has no defaults: the
+    REST body fills them in, from the constants of the classification service."""
+
+    algorithm: str
+    parameters: Mapping[str, ParameterValue]
+    feature_codes: tuple[str, ...]
+    # The drop of PM2.5 exposure, in %, from which a country counts as "fell".
+    threshold: float
+    scale: bool
+    imputer_strategy: ImputerStrategy
+    validation: Validation
+    test_size: float  # hold-out only
+    random_state: int  # hold-out only
+    stratify: bool  # hold-out only
+
+
+@dataclass(frozen=True)
+class CountryPrediction:
+    country_iso3: str
+    country_name: str
+    actual: int
+    predicted: int
+
+
+@dataclass(frozen=True)
+class ClassificationResult:
+    algorithm: str
+    parameters: Mapping[str, ParameterValue]
+    validation: Validation
+    n_countries: int  # in the data set
+    n_positive: int  # whose exposure fell by at least the threshold
+    n_evaluated: int  # predicted: the test countries, or all of them
+    metrics: BinaryMetrics
+    predictions: tuple[CountryPrediction, ...]
+    duration_ms: int

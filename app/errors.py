@@ -11,3 +11,7 @@ class UnknownIndicatorError(LookupError):
 
 class InvalidQueryError(ValueError):
     """The query cannot be answered as asked (for example, the years are reversed)."""
+
+
+class UnknownAlgorithmError(LookupError):
+    """No classification algorithm has the requested key."""

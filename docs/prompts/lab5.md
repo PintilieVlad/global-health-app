@@ -91,4 +91,13 @@ contains the prompts that produced it, so this file grows with the commits.
     k = 5, and an rbf kernel with C = 1 and gamma = 0.3. The types `ParameterValue`
     and `BinaryMetrics` in `app/domain.py`. Tests: `test_ml_algorithms.py`,
     `test_ml_metrics.py`, and `tests/test_architecture.py` now also checks `app/ml/`.
+  - **"Lab 5: classification data set and validation (backend)".**
+    `app/services/classification_service.py`: the data set of the plan (target: the
+    PM2.5 exposure fell by at least 10% from 2000–2004 to 2015–2019; features averaged
+    over 2000–2004 only; countries without the target dropped; missing features left
+    for the imputer of the pipeline), and the two validation methods, hold-out and
+    leave-one-out. The domain types `Validation`, `ImputerStrategy`,
+    `ClassificationRequest`, `CountryPrediction` and `ClassificationResult`, and
+    `UnknownAlgorithmError` in `app/errors.py`. Tests: `tests/synthetic_countries.py`
+    (180 synthetic countries) and `tests/test_classification_service.py`.
 - Your changes: none, the code is used as generated.
