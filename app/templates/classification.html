@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Classification - Global Health Data Platform{% endblock %}
+
+{% block head %}
+<style>
+    #classification .status.error { color: var(--pico-del-color); }
+    #classification #parameters small { display: block; color: var(--pico-muted-color); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="classification">
+    <h1>Classification</h1>
+    <p>
+        From a country's exposure to PM2.5, its access to clean cooking fuels and its
+        wealth in {{ start_period }}, can we tell whether its exposure to PM2.5 fell by at
+        least a threshold by {{ end_period }}? Choose an algorithm and its parameters, the
+        data and the validation, run it, and compare the runs. Start with the baseline: a
+        model is useful only if it clearly beats it.
+    </p>
+
+    <form id="settings">
+        <fieldset>
+            <legend><strong>Algorithm</strong></legend>
+            <label>Algorithm <select id="algorithm" name="algorithm"></select></label>
+            <!-- One input per parameter, built from the description the API gives. -->
+            <div id="parameters" class="grid"></div>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>Data</strong></legend>
+            <p>
+                One row per country. The features, each the mean of the country over
+                {{ start_period }}: {{ features | join("; ") }}.
+            </p>
+            <label>The exposure "fell" from a drop of (% of its {{ start_period }} mean, by {{ end_period }})
+                <input type="number" name="threshold" value="{{ '%g' | format(default_threshold) }}" min="{{ min_threshold }}" max="{{ '%g' | format(max_threshold) }}" step="{{ threshold_step }}" required>
+            </label>
+            <div class="grid">
+                <label>Missing features filled with
+                    <select name="imputer_strategy">
+                        {% for value, label in imputer_labels.items() %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label><input type="checkbox" name="scale" checked> Scale the features (mean 0, standard deviation 1)</label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>Validation</strong></legend>
+            <label>Method
+                <select name="validation">
+                    {% for value, label in validation_labels.items() %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <!-- Hold-out only: hidden and disabled for leave-one-out. -->
+            <fieldset id="holdout-settings" class="grid">
+                <label>Test share <input type="number" name="test_size" value="{{ default_test_size }}" min="{{ min_test_size }}" max="{{ max_test_size }}" step="{{ test_size_step }}" required></label>
+                <label>Random state <input type="number" name="random_state" value="{{ default_random_state }}" step="1" required></label>
+                <label><input type="checkbox" name="stratify" checked> Stratified split (each class in the same share in both parts)</label>
+            </fieldset>
+        </fieldset>
+    </form>
+
+    <p class="status" role="status" aria-live="polite">Loading…</p>
+</div>
+
+<script type="module" src="{{ url_for('static', path='js/classification-page.js') }}"></script>
+{% endblock %}

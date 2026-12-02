@@ -86,3 +86,10 @@ export function fetchPeriodAverages(query, signal) {
 export function fetchRelationship(params) {
   return getJson("/analysis/relationship", params);
 }
+
+// Lab 5: classification.
+
+/** The baseline and the classifiers, with the description of their parameters. */
+export function fetchAlgorithms() {
+  return getJson("/ml/algorithms");
+}

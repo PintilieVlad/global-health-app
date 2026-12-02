@@ -106,4 +106,11 @@ contains the prompts that produced it, so this file grows with the commits.
     (one evaluation; it stores nothing, so 200 OK). The request and response DTOs in
     `schemas.py`; an unknown algorithm gives 404, invalid settings 422. Tests:
     `tests/test_ml_api.py`, on the synthetic countries.
+  - **"Lab 5: classification page with its settings (frontend)".** The page shell
+    `/classification` (`classification_page_controller.py`, `classification.html`, a
+    link in the navigation) with the settings of the data and of the validation, and
+    the modules `classification-view.js` and `classification-page.js`: they list the
+    algorithms from `GET /api/ml/algorithms` and build one input per parameter from its
+    description (a number input with its range, or a select of its choices). Tests:
+    `tests/test_classification_page_controller.py`.
 - Your changes: none, the code is used as generated.
