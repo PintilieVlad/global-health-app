@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Analysis - Global Health Data Platform{% endblock %}
+
+{% block head %}
+<style>
+    #analysis .chart { min-height: 520px; }
+    #analysis .number { text-align: right; font-variant-numeric: tabular-nums; }
+    #analysis .status.error { color: var(--pico-del-color); }
+    #analysis .explain { font-size: 0.875em; color: var(--pico-muted-color); }
+    #analysis .explain dt { font-weight: 600; }
+    #analysis .explain dd { margin: 0 0 0.5rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="analysis">
+    <h1>Analysis</h1>
+    <p>
+        Statistics on the countries' data. Each country counts once: its mean over the
+        chosen years. The server computes the statistics and builds the figure; the
+        browser draws it. Every point is a country.
+    </p>
+
+    <section data-analysis="relationship">
+        <h2>Relationship between two indicators</h2>
+        <p>
+            Do countries where more people cook with clean fuels have a lower death rate
+            attributed to air pollution, and does the relationship remain among countries
+            with the same GDP per capita? Change x, y or the control to ask another
+            question.
+        </p>
+        <form>
+            <div class="grid">
+                <label>x <select name="x"></select></label>
+                <label>y <select name="y"></select></label>
+                <label>Control (optional) <select name="control"></select></label>
+            </div>
+            <div class="grid">
+                <label>From <input type="number" name="first_year" value="{{ first_year }}" step="1" required></label>
+                <label>To <input type="number" name="last_year" value="{{ last_year }}" step="1" required></label>
+            </div>
+            <button type="submit">Analyze</button>
+        </form>
+        <p class="status" role="status" aria-live="polite">Loading…</p>
+        <div class="chart"></div>
+        <div class="overflow-auto"><table class="striped"></table></div>
+        <dl class="explain">
+            <dt>Countries</dt>
+            <dd>The countries that have a value of x, of y and, if chosen, of the control in
+                the chosen years. Each one is a point of the chart.</dd>
+            <dt>Pearson r</dt>
+            <dd>From -1 to 1: how close the countries lie to a straight line (-1 falling,
+                0 no line at all, 1 rising). One extreme country can change it a lot.</dd>
+            <dt>Spearman ρ</dt>
+            <dd>The same, computed on the ranks of the countries: it measures any steadily
+                rising or falling relation, even a curved one, and extreme countries count
+                less.</dd>
+            <dt>p</dt>
+            <dd>The chance of a correlation at least this far from 0 if there were no
+                relation at all. Below 0.05 the relation is called significant; p does not
+                say how strong the relation is.</dd>
+            <dt>Slope of y on x</dt>
+            <dd>How much y changes, on average, when x grows by one unit of its own (for
+                example, one percentage point more of the population cooking with clean
+                fuels). GDP per capita is used as log10: one unit means ten times richer.</dd>
+            <dt>95%: … to …</dt>
+            <dd>The slopes that agree with the data. If the interval does not contain 0,
+                the data show a relation; if it does, they do not.</dd>
+            <dt>Slope of x, with the control</dt>
+            <dd>The same slope among countries that have the same value of the control. If
+                it shrinks toward 0, much of the simple relation came from the control (for
+                example, richer countries both cook cleanly and have better health care);
+                if it stays clear, the relation holds at an equal value of the control.</dd>
+            <dt>What the numbers cannot say</dt>
+            <dd>A relation between countries is not a cause: countries differ in many other
+                ways. Some indicators are modelled estimates, not measurements.</dd>
+        </dl>
+    </section>
+</div>
+
+<script type="module" src="{{ url_for('static', path='js/analysis-page.js') }}"></script>
+{% endblock %}

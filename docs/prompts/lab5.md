@@ -66,4 +66,12 @@ contains the prompts that produced it, so this file grows with the commits.
     in `app/dependencies.py`, and the router in `app/main.py`. Tests:
     `test_analysis_api.py` (a fake service, and the full stack for 404 and 422), and the
     new path in the OpenAPI test.
+  - **"Lab 5: analysis page with its form (frontend)".** The route `/analysis`
+    (`app/controllers/analysis_page_controller.py`), the template
+    `app/templates/analysis.html` with the form and the explanation of every number for
+    a reader who is not a statistician, and the *Analysis* link in the navigation bar.
+    In `app/static/js/`: `dom.js` (shared by the views), `analysis-model.js` (the
+    defaults of the plan), `analysis-view.js` and `analysis-page.js`, which fill the
+    drop-down lists from `GET /api/indicators`. Test:
+    `tests/test_analysis_page_controller.py`.
 - Your changes: none, the code is used as generated.
