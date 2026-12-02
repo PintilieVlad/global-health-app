@@ -1,0 +1,34 @@
+# Prompts – Lab 5
+
+This file lists, in order, every prompt I sent to an AI assistant for Lab 5. The assistant
+was Claude in the Claude desktop app, and it worked agentically:
+
+- It read the lab handout and the reference repository linked in its annex.
+- It explored my data in its own workspace, in a copy of my PostgreSQL database loaded from
+  the same raw files, and it wrote and tested the code there.
+- It prepared the commits and a helper script, which is not committed. I ran the script in
+  the VS Code terminal on my Mac.
+
+I did not write any Lab 5 code without the assistant. As the handout asks, every commit
+contains the prompts that produced it, so this file grows with the commits.
+
+## Prompt 1 – The plan of the analyses
+
+- Tool and model: Claude (Anthropic), Claude desktop app, model `claude-opus-5-5`
+- Date: 2026-12-02
+- Prompt: no text, only the handout attached
+  (`Lab_5___CSP_in_Global_Health_Data_analysis_visualization_classification.pdf`)
+- Result: commit **"Lab 5: plan of the analyses"**, with `docs/lab5_results.md`
+  (Task 5.1) and this file.
+  - Before writing the plan, the assistant checked how many countries have values for each
+    indicator.
+  - For the statistical analysis, it compared two candidate questions on the data:
+    clean cooking fuels against air-pollution mortality (183 countries), and PM2.5
+    against the chronic respiratory disease death rate (100 countries, no clear
+    relationship).
+  - For the classification task, it compared two targets: whether the respiratory death
+    rate fell by at least 15%, which no model predicted better than the baseline on 91
+    countries, and whether PM2.5 exposure fell by at least 10%, which did.
+  - It chose the analyses whose questions the data can answer, and it kept the other
+    question as an example run.
+- Your changes: none, the plan is used as written.
