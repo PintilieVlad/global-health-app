@@ -10,11 +10,12 @@ import { PLOT_CONFIG, element } from "./dom.js";
 /* global Plotly */
 
 // The comparison chart, styled like the figures the server builds (figures.py): a
-// transparent background, so it takes the page's light or dark background, and a blue
-// and a gray that keep a contrast above 3:1 on both. The models are blue; the baseline,
-// the reference they are compared with, is gray.
-const MODEL_COLOR = "#257de0";
+// transparent background, so the page's own background shows through, and the petrol
+// blue of the pages and a gray, both with a contrast above 4:1 on it. The models are
+// blue; the baseline, the reference they are compared with, is gray.
+const MODEL_COLOR = "#0b6e8a";
 const NEUTRAL = "#767571";
+const FONT_FAMILY = '"Atkinson Hyperlegible Next", system-ui, sans-serif';
 const GRID = "rgba(128, 128, 128, 0.25)";
 const TRANSPARENT = "rgba(0,0,0,0)";
 // One row per run: a bar of about 20 px (never more than 24) and the air around it.
@@ -138,9 +139,9 @@ export class ClassificationView {
     grid.append(confusion, metricsTable);
 
     const facts = [
-      `${result.n_evaluated} of ${result.n_countries} countries evaluated`,
-      `${result.n_positive} of the ${result.n_countries} fell by at least ${threshold}%`,
-      `${result.duration_ms} ms`,
+      `${result.n_evaluated} of ${result.n_countries} countries evaluated.`,
+      `${result.n_positive} of the ${result.n_countries} fell by at least ${threshold}%.`,
+      `Computed in ${result.duration_ms} ms.`,
     ];
     const wrong = misclassified(result);
     const details = element("details");
@@ -148,7 +149,7 @@ export class ClassificationView {
       element("summary", `Countries the model got wrong (${wrong.length})`),
       element("p", wrong.map(describePrediction).join("; ") || "None."),
     );
-    this.result.replaceChildren(element("p", facts.join(" · ")), grid, details);
+    this.result.replaceChildren(element("p", facts.join(" ")), grid, details);
   }
 
   /**
@@ -216,7 +217,7 @@ function comparisonLayout(data) {
     showlegend: false,
     paper_bgcolor: TRANSPARENT,
     plot_bgcolor: TRANSPARENT,
-    font: { color: NEUTRAL },
+    font: { color: NEUTRAL, family: FONT_FAMILY },
     // Side by side, sharing the axis of the runs, so each run is one row across them.
     grid: {
       rows: 1,

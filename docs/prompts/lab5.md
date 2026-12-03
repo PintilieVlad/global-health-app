@@ -121,3 +121,24 @@ contains the prompts that produced it, so this file grows with the commits.
     panel per metric, the baseline in gray. Under the result, every metric is explained
     for a reader who is not a statistician. Tests: the page test, extended.
 - Your changes: none, the code is used as generated.
+
+## Prompt 3 – A new look for the pages
+
+- Tool and model: Claude (Anthropic), Claude desktop app, model `claude-opus-5-5`
+- Date: 2026-12-02 (the prompt) and 2026-12-03 (my choice)
+- Prompt, in Romanian: *hai sa schimbam doar aspectul aplicatiei putin* ("let's change
+  only the look of the app a little"). The assistant proposed three directions, and I
+  chose *Aer curat, luminos* ("clean air, light").
+- Result: commit **"Lab 5: a new look for the pages (frontend)"**.
+  - `app/static/css/app.css`, loaded after Pico CSS in `base.html`: a pale grey-blue
+    background, very dark blue text, petrol-blue links and buttons, and the typeface
+    Atkinson Hyperlegible Next, which the Braille Institute designed to be read easily,
+    also with low vision. A thin band in the six colours of the air quality index runs
+    across the top of every page. The header names the topic of the project under the
+    name of the platform, marks the current page, and wraps on narrow screens. The pages
+    always use the light theme.
+  - The two Plotly charts use the same petrol blue and typeface (`figures.py`,
+    `classification-view.js`), and the facts above a classification result are written as
+    sentences.
+  - Test: `tests/test_layout.py`.
+- Your changes: none, the code is used as generated.

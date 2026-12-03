@@ -16,12 +16,14 @@ from app.domain import IndicatorInfo, Relationship
 
 # One color for every country: the figure is about the relationship, and seven region
 # colors would be hard to tell apart, above all with a color vision deficiency. The
-# region of each country is in its hover text. The blue and the gray keep a contrast
-# above 3:1 with the light and the dark page (#fff and #13171f), so the same figure
-# reads in both themes; the figure background is transparent, so the page's own
+# region of each country is in its hover text. The petrol blue of the pages
+# (app/static/css/app.css) and the gray keep a contrast above 4:1 with the page
+# background (#f3f6f8); the figure background is transparent, so the page's own
 # background shows through.
-POINT_COLOR = "#257de0"
+POINT_COLOR = "#0b6e8a"
 NEUTRAL = "#767571"  # the line, the text and the axes
+# The typeface of the pages, so the figure reads like the rest of the page.
+FONT_FAMILY = '"Atkinson Hyperlegible Next", system-ui, sans-serif'
 # 10 px, so that a dot of 8 px remains inside the 2 px ring that the analysis page
 # draws around each point.
 POINT_SIZE_PX = 10
@@ -32,7 +34,7 @@ LAYOUT: dict[str, Any] = {
     "margin": {"l": 70, "r": 20, "t": 20, "b": 70},
     "paper_bgcolor": "rgba(0,0,0,0)",
     "plot_bgcolor": "rgba(0,0,0,0)",
-    "font": {"color": NEUTRAL},
+    "font": {"color": NEUTRAL, "family": FONT_FAMILY},
     "legend": {"orientation": "h", "y": -0.22},
     "xaxis": {"gridcolor": GRID, "zeroline": False},
     "yaxis": {"gridcolor": GRID, "zeroline": False},
