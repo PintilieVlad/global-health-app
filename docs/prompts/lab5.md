@@ -142,3 +142,33 @@ contains the prompts that produced it, so this file grows with the commits.
     sentences.
   - Test: `tests/test_layout.py`.
 - Your changes: none, the code is used as generated.
+
+## Prompt 4 – The results on the real data (Task 5.5)
+
+- Tool and model: Claude (Anthropic), Claude desktop app, model `claude-opus-5-5`
+- Date: 2026-12-02 and 2026-12-03
+- Prompts, in Romanian, before and after Prompt 3:
+  - *gata* ("done"), after I had run `lab5.sh start` in the VS Code terminal;
+  - *Da, apasă tu* ("yes, you press it"), my answer when the assistant asked whether it
+    may press **Run** on the classification page of my local application;
+  - *nu posta pe git nmc inca, intr o zi abia* ("do not push anything to Git yet, only in
+    a day");
+  - *gata, poti incepe* ("done, you can start"), after I had started the application
+    again;
+  - *deschide app ul* ("open the app") and *gata* ("done");
+  - after Prompt 3, *gata* ("done"), once `lab5.sh start` had added the commit with the
+    new look, and *putem da publish pe git* ("we can publish to Git").
+- Result: commit **"Lab 5: results, prompts and README"**.
+  - On 2 December the assistant made the runs in the browser of the Claude desktop app,
+    against the application running on my Mac: the analysis with its defaults and for
+    the question of the project, and the eight runs of the classification page. It
+    pressed **Run** eight times; an evaluation only computes and stores nothing.
+  - After the new look of Prompt 3, it took the screenshots again: the first on my Mac,
+    the other three in its own workspace, with the same code and data and the same
+    numbers.
+  - It wrote the Task 5.5 section of `docs/lab5_results.md`: the tests, the screenshots,
+    and for each analysis what the numbers say, how sure they are and what limits them.
+  - It updated `README.md` for Lab 5 (status, topic, architecture, pages, REST API, tests,
+    project structure) and added this prompt.
+- Your changes: none. I asked for the push to wait a day; the commit is made and pushed
+  by `lab5.sh finish`, which I run myself.

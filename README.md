@@ -3,15 +3,21 @@
 A web application that imports public global health data (WHO Global Health Observatory,
 World Bank, Our World in Data) into its own PostgreSQL database through an ETL pipeline,
 and shows it in a server-side rendered web page (FastAPI + Jinja2, Lab 3) and through a
-REST API with a client-side rendered page (JavaScript + Chart.js, Lab 4).
+REST API with a client-side rendered page (JavaScript + Chart.js, Lab 4). Lab 5 adds
+statistics and machine learning on the stored data, in two more client-side pages with
+Plotly figures.
 
-**Status:** Lab 4 – a documented, read-only REST API returns JSON, and a second page is
-rendered in the browser: its JavaScript asks the API for an indicator's averages per
-period of years and draws a table and a line chart for the chosen countries
-([results](docs/lab4_results.md)). Lab 3 showed the stored data in a page with filters
-and pagination that the server builds for every request, organized in layers
-(presentation → service → data access), each tested in the way that suits it
-([results](docs/lab3_results.md)). Lab 2 downloaded, cleaned and stored the data
+**Status:** Lab 5 – two analyses of the stored data, each with a REST endpoint and a
+page: the relationship between access to clean cooking fuels and the death rate
+attributed to air pollution, with GDP per capita as a control (SciPy, statsmodels), and a
+classification of the countries whose exposure to PM2.5 fell by at least 10% from
+2000–2004 to 2015–2019 (scikit-learn: k-nearest neighbours and a support vector machine
+against a baseline, validated by hold-out and leave-one-out)
+([results](docs/lab5_results.md)). Lab 4 added a documented REST API that returns JSON and
+a page rendered in the browser ([results](docs/lab4_results.md)). Lab 3 showed the stored
+data in a page with filters and pagination that the server builds for every request,
+organized in layers (presentation → service → data access), each tested in the way that
+suits it ([results](docs/lab3_results.md)). Lab 2 downloaded, cleaned and stored the data
 ([results](docs/lab2_results.md)); Lab 1 set up the environment, the architecture and the
 five tables.
 
@@ -22,7 +28,11 @@ matter (PM2.5) associated with higher death rates from chronic respiratory disea
 across countries, after accounting for income and smoking?
 
 - Users: public health students and analysts, environmental NGOs
-- ML idea: regression of the respiratory death rate on PM2.5, GDP per capita and tobacco use
+- Machine learning (Lab 5): which countries cut their exposure to PM2.5 by at least 10%
+  between 2000–2004 and 2015–2019, predicted from their exposure, access to clean cooking
+  and wealth at the start. The regression of the respiratory death rate planned in Lab 1
+  was dropped: that rate exists for about 100 countries only, most of them in Europe, and
+  a first classification of its change did not beat the baseline.
 
 ## Data sources and indicators
 
@@ -59,20 +69,23 @@ Normalized, cleaned table (country, indicator, year, sex, residence area, value)
 PostgreSQL database (own schema)  ◄── the single source of truth
         │  SQL queries
         ▼
-Web application  app/ (FastAPI)  ◄──► analysis and ML modules (later labs)
+Web application  app/ (FastAPI)  ◄──► statistics (app/services) and ML (app/ml), Lab 5
         │                                         │
         │ HTML built on the server                │ JSON from the REST API under /api
-        │ for every request (Lab 3)               │ (Lab 4), documented at /api/docs
+        │ for every request (Lab 3)               │ (Labs 4–5), documented at /api/docs
         ▼                                         ▼
-Browser: /  observations page            Browser: /period-averages  page shell +
-         (app/templates/, Jinja2)                 app/static/js/ (table, Chart.js chart)
+Browser: /  observations page            Browser: /period-averages, /analysis and
+         (app/templates/, Jinja2)                 /classification: page shells filled in
+                                                  by app/static/js/ (tables, Chart.js and
+                                                  Plotly charts)
 ```
 
 Only the import pipeline writes to the database. The web pages and the API only read from
 it; the two buttons of the observations page start the same pipeline (Extract,
-Transform & load).
+Transform & load). The evaluations of the classifiers are computed on request and stored
+nowhere.
 
-### Layers of the web application (Labs 3 and 4)
+### Layers of the web application (Labs 3 to 5)
 
 Dependencies point one way only: presentation → service → data access. Each layer knows
 only the layer below it, and a lower layer never imports from an upper one;
@@ -84,8 +97,9 @@ repositories.
 | --- | --- | --- | --- |
 | Presentation (HTML) | `app/controllers/`, `app/templates/` | parse the query string or form, call one service method, render a template | SQL, business decisions |
 | Presentation (REST) | `app/controllers/api/` | read the path and query parameters, call one service method, return a DTO (`schemas.py`) as JSON; turn the service's errors into 404 and 422 | SQL, business decisions |
-| Service | `app/services/` | paging rules, filter choices, per-period averages (validation, periods, rounding), running the ETL steps | HTTP, templates |
-| Data access | `app/repositories/` | all the queries, including the averages computed in SQL; returns the plain types of `app/domain.py` | business rules, HTTP, commits |
+| Service | `app/services/` | paging rules, filter choices, per-period averages (validation, periods, rounding), the statistics of a relationship, the classification data set and its validation, running the ETL steps | HTTP, templates |
+| Machine learning | `app/ml/` | the algorithms with the description of their parameters, the pipeline (imputer, scaler, model), the metrics of the confusion matrix | HTTP, SQL |
+| Data access | `app/repositories/` | all the queries, including the averages and the country means computed in SQL; returns the plain types of `app/domain.py` | business rules, HTTP, commits |
 | Model | `app/models.py`, `app/database.py` | tables as Python classes, database sessions | anything about the web |
 
 The browser code of the client-side page is split the same way, in
@@ -97,6 +111,12 @@ The browser code of the client-side page is split the same way, in
 | Model | `period-averages-model.js` | defaults, selection rules, a stable color per country, report → table rows and chart lines; no DOM, no `fetch()` |
 | View | `period-averages-view.js` | draws the drop-downs, the table and the Chart.js chart, only with `textContent`; decides nothing |
 | Controller | `period-averages-page.js` | reacts to the filters, cancels outdated requests (`AbortController`), connects the other modules |
+
+The two pages of Lab 5 follow the same split: `analysis-model.js`, `analysis-view.js`,
+`analysis-page.js` and `classification-model.js`, `classification-view.js`,
+`classification-page.js`, with `dom.js` and `format.js` shared. The figure of a
+relationship is built on the server with plotly.py and drawn by plotly.js; the chart that
+compares the classifier runs is built in the browser.
 
 [`app/dependencies.py`](app/dependencies.py) wires the layers with FastAPI `Depends`: for
 every request, `get_db()` opens a session, the repository receives it, and the service
@@ -294,9 +314,15 @@ when a file is saved. Open <http://127.0.0.1:8000>:
 | `POST /actions/extract` | `extract()` in `app/controllers/etl_controller.py` | `action_result.html`, one row per downloaded file |
 | `POST /actions/load` | `transform_and_load()` in `app/controllers/etl_controller.py` | `action_result.html`, one row per imported indicator |
 | `GET /period-averages` | `show_period_averages()` in `app/controllers/period_average_page_controller.py` | `period_averages.html`: the page shell, filled in by `app/static/js/` from the REST API |
+| `GET /analysis` | `show_analysis()` in `app/controllers/analysis_page_controller.py` | `analysis.html`: the relationship between two indicators, filled in from the REST API |
+| `GET /classification` | `show_classification()` in `app/controllers/classification_page_controller.py` | `classification.html`: the settings of a run, the last result and the runs of the visit, filled in from the REST API |
 
-A navigation bar links the two pages: **Observations** (server-side rendering) and
-**Averages per period** (client-side rendering).
+A navigation bar links the four pages: **Observations** (server-side rendering), and
+**Averages per period**, **Analysis** and **Classification** (client-side rendering).
+Every page has the same look: Pico CSS, with
+[`app/static/css/app.css`](app/static/css/app.css) on top of it (a pale grey-blue
+background, petrol-blue links and buttons, the very legible typeface Atkinson Hyperlegible
+Next, and the six colours of the air quality index as a band across the top).
 
 The filters form of the observations page uses `method="get"`, so the filters become part
 of the URL, for example `/?country=ROU&sex=BTSX&year_from=2010&page=2`: the page can be
@@ -312,11 +338,26 @@ the sex or the period length (1, 2, 5 or 10 years) sends one request to the API 
 a region: the country list, then the averages) and redraws only the table and the chart;
 the page is never reloaded.
 
+The page **Analysis** opens with the relationship between access to clean cooking fuels
+(x) and the death rate attributed to air pollution (y) over 2015–2019, with GDP per
+capita as the control: a table gives the correlations and the slopes, every number is
+explained under it, and a figure shows one point per country with the fitted line. Any
+two indicators and an optional control can be chosen.
+
+The page **Classification** builds the inputs of each algorithm from the description of
+its parameters (`GET /api/ml/algorithms`). **Run** sends the settings to the API and
+shows the confusion matrix, the metrics and the countries the model got wrong; every run
+of the visit stays in a table, with the settings it changed marked, and a chart compares
+the ticked runs, metric by metric.
+
 ## REST API
 
-The API only reads data, so every endpoint is a `GET`: safe (it changes nothing on the
-server) and idempotent. The resources are nouns under `/api`; the path identifies a
-resource, and the query string only narrows or shapes the answer. Every request carries
+The API never changes the stored data. Every endpoint that reads is a `GET`: safe (it
+changes nothing on the server) and idempotent. The one `POST`,
+`/api/ml/classification/evaluations`, runs an evaluation whose settings are a JSON
+document; it stores nothing either, so it answers `200 OK` with the result, not
+`201 Created`. The resources are nouns under `/api`; the path identifies a resource, and
+the query string only narrows or shapes the answer. Every request carries
 everything the server needs (there is no session), and the answer is plain JSON, shaped by
 the DTOs in [`app/controllers/api/schemas.py`](app/controllers/api/schemas.py).
 
@@ -328,6 +369,9 @@ the DTOs in [`app/controllers/api/schemas.py`](app/controllers/api/schemas.py).
 | `GET /api/indicators/{code}` | one indicator (`code`, `name`, `unit`) |
 | `GET /api/sexes` | the sex codes (`code`, `name`): `BTSX`, `MLE`, `FMLE` |
 | `GET /api/indicators/{code}/period-averages?country=ROU&country=FRA&first_year=2000&last_year=2024&period_years=5&sex=BTSX` | the indicator's average per country for each period (values of one sex, both sexes by default, for the whole country; rounded to 2 decimals; `null` where a country has no value in a period) |
+| `GET /api/analysis/relationship?x=EG.CFT.ACCS.ZS&y=SH.STA.AIRP.P5&control=NY.GDP.PCAP.CD&first_year=2015&last_year=2019` | Pearson r and Spearman ρ with their p-values, the OLS slope of y on x with its 95% interval and the slope with the control, the number of countries, and the Plotly figure (JSON) |
+| `GET /api/ml/algorithms` | the baseline and the classifiers (`key`, `label`), each parameter with its `kind`, `default`, `minimum`, `maximum`, `choices` and `help` |
+| `POST /api/ml/classification/evaluations` with a JSON body such as `{"algorithm": "knn", "parameters": {"n_neighbors": 5}, "validation": "loo"}` | the confusion matrix, sensitivity, specificity, precision, NPV and accuracy, and the prediction for each evaluated country; the fields left out take their defaults (threshold 10%, scaling, median imputation, hold-out with 20% of the countries) |
 
 The parameters that are left out take their defaults: 2000–2024, 5-year periods, both
 sexes, no country. Example: `GET /api/indicators/OWID_CRD_DEATH_RATE/period-averages?country=ROU&country=FRA`
@@ -349,8 +393,8 @@ sexes, no country. Example: `GET /api/indicators/OWID_CRD_DEATH_RATE/period-aver
 | Status code | When |
 | --- | --- |
 | `200 OK` | every successful request; an unknown region gives an empty list |
-| `404 Not Found` | an unknown indicator code in the path |
-| `422 Unprocessable Content` | `period_years` below 1, text where a year is expected or an unknown sex code (checked by FastAPI); `first_year` after `last_year`, more than 20 countries or more than 100 periods (checked by the service) |
+| `404 Not Found` | an unknown indicator code (in the path, or in `x`, `y` or `control`) or an unknown algorithm |
+| `422 Unprocessable Content` | `period_years` below 1, text where a year is expected, an unknown sex code, a threshold outside 0–100% or a test share outside 0.1–0.5 (checked by FastAPI); `first_year` after `last_year`, more than 20 countries or more than 100 periods; the same indicator twice in a relationship, fewer than 5 countries with all the values or an indicator with one value everywhere; a parameter of an algorithm outside its range, or a threshold that leaves one class (checked by the services) |
 
 With the application running, the OpenAPI description is at
 <http://127.0.0.1:8000/api/openapi.json>, and <http://127.0.0.1:8000/api/docs> lets you
@@ -365,14 +409,16 @@ python -m pytest
 
 | Layer | Test file | How it is tested |
 | --- | --- | --- |
-| Service | `test_observation_service.py`, `test_etl_service.py`, `test_period_average_service.py` | unit tests with a fake repository or stub jobs: no database, no network |
-| Data access | `test_observation_repository.py`, `test_period_average_repository.py` | against real PostgreSQL, in a temporary schema with seed data |
+| Service | `test_observation_service.py`, `test_etl_service.py`, `test_period_average_service.py`, `test_analysis_table.py`, `test_analysis_service.py`, `test_classification_service.py` | unit tests with a fake repository or stub jobs, data whose answer is known, or 180 synthetic countries (`synthetic_countries.py`): no database, no network |
+| Machine learning | `test_ml_algorithms.py`, `test_ml_metrics.py` | the checks of the parameters, the pipeline and the metrics on small known cases |
+| Data access | `test_observation_repository.py`, `test_period_average_repository.py`, `test_analysis_repository.py` | against real PostgreSQL, in a temporary schema with seed data |
 | Presentation (HTML) | `test_observation_controller.py`, `test_etl_controller.py` | requests with FastAPI's `TestClient`; the layers below replaced through `dependency_overrides` |
-| Presentation (REST) | `test_period_average_api.py`, `test_reference_data_api.py` | a fake service for the JSON shape, the parameters and the status codes; full-stack requests on the seed data; the OpenAPI paths |
-| Page shell | `test_period_average_page_controller.py` | the HTML and the four scripts are served, without a database |
+| Presentation (REST) | `test_period_average_api.py`, `test_reference_data_api.py`, `test_analysis_api.py`, `test_ml_api.py` | a fake or synthetic service for the JSON shape, the parameters and the status codes; full-stack requests on the seed data; the OpenAPI paths |
+| Page shell | `test_period_average_page_controller.py`, `test_analysis_page_controller.py`, `test_classification_page_controller.py`, `test_layout.py` | the HTML, the shared look and the scripts are served, without a database |
 | Architecture | `test_architecture.py` | the dependency rule (Task 3.4) |
 
-The JavaScript is checked by hand in the browser (see [`docs/lab4_results.md`](docs/lab4_results.md)).
+The JavaScript is checked by hand in the browser (see [`docs/lab4_results.md`](docs/lab4_results.md)
+and [`docs/lab5_results.md`](docs/lab5_results.md)).
 
 The database tests use `TEST_DATABASE_URL`, or `DATABASE_URL` if that is not set, but never
 touch the application data: each run creates a temporary `test_<random>` schema, rolls back
@@ -410,12 +456,14 @@ global-health-app/
 │   ├── controllers/      # presentation: routes and form parsing
 │   │   └── api/          # REST controllers and the DTOs (schemas.py)
 │   ├── templates/        # presentation: Jinja2 views and the page shell
-│   ├── static/js/        # client-side page: data access, model, view, controller
-│   ├── services/         # business rules
+│   ├── static/css/app.css  # the look of every page, on top of Pico CSS
+│   ├── static/js/        # client-side pages: data access, models, views, controllers
+│   ├── services/         # business rules, statistics, the classification data set
+│   ├── ml/               # classification algorithms, pipeline and metrics (Lab 5)
 │   └── repositories/     # data access
 ├── notebooks/lab2_exploration.ipynb   # Task 2.1
 ├── docs/
-│   ├── lab2_results.md, lab3_results.md, lab4_results.md, img/   # task results and screenshots
-│   └── prompts/lab2.md, prompts/lab3.md, prompts/lab4.md         # prompts sent to the AI assistant
+│   ├── lab2_results.md … lab5_results.md, img/   # task results and screenshots
+│   └── prompts/lab2.md … prompts/lab5.md         # prompts sent to the AI assistant
 └── tests/                # one test file per layer, plus the architecture test
 ```
